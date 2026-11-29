@@ -50,7 +50,7 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
 
 <div class="wm">
   <a class="tag" href="index.html">▸ pigment</a>
-  <span class="ws">~/pigmentlab/docs &nbsp;·&nbsp; <b>v0.2.0</b></span>
+  <span class="ws">~/pigmentlab/docs &nbsp;·&nbsp; <b>v0.2.3</b></span>
   <nav aria-label="Main">
     <a href="index.html">home</a>
     <a href="index.html#install" class="keep">install</a>
@@ -133,7 +133,7 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
           <p><b>Arch, CachyOS, EndeavourOS, Manjaro</b> — from the AUR:</p>
           <div class="run block"><span class="p">$</span><code>yay -S pigment-launcher</code><button class="copy" data-copy="yay -S pigment-launcher">copy</button></div>
           <p><code class="inl">pigment-launcher-git</code> tracks <code class="inl">main</code> if you’d rather live on the edge.</p>
-          <p><b>Debian 13+, Ubuntu 24.04+, Mint 22+, Pop!_OS</b> — there is no <code class="inl">.deb</code>, but a script does the whole source build for you. It installs the apt dependencies, checks your GTK and libadwaita versions <i>before</i> building, and sets up rustup, which you <i>will</i> need: no Debian or Ubuntu release packages a <code class="inl">rustc</code> new enough, not even 26.04.</p>
+          <p><b>Debian 13+, Ubuntu 24.04+, Mint 22+, Pop!_OS</b> — there is no <code class="inl">.deb</code>, but a script does the whole source build for you. It installs the apt dependencies, checks your GTK and libadwaita versions <i>before</i> building, and sets up rustup where you need it: Debian 13 and Ubuntu 24.04 package a <code class="inl">rustc</code> older than the 1.92 floor, while Ubuntu 26.04’s is new enough.</p>
           <div class="run block"><span class="p">$</span><code>git clone https://github.com/SpeeNotPee/Pigment.git
 cd Pigment
 ./packaging/install-debian.sh</code><button class="copy" data-copy="git clone https://github.com/SpeeNotPee/Pigment.git
@@ -210,7 +210,11 @@ make install PREFIX=$HOME/.local">copy</button></div>
     <li>Each mod is <b>validated against the real Roblox APK</b>; files at paths Roblox doesn’t ship are flagged
     as “won’t apply”.</li>
     <li>Toggling a mod on adds it to your active profile and recomposes the overlay. <b>Conflicts</b> between
-    enabled mods are detected — the later mod wins.</li></ul>
+    enabled mods are detected — the later mod wins.</li>
+    <li>No active profile yet? The first toggle saves your current setup as a new profile
+    (<span class="kbd">Default</span>, or <span class="kbd">Default 2</span> if that name is taken) and makes it active, so nothing you had is overwritten.</li>
+    <li>Files you put in the overlay yourself are left alone, and so are <b>symlinks</b>: Pigment never writes or
+    deletes through them. A mod file that would land on one is skipped and listed as blocked.</li></ul>
         </div>
       </div>
     </section>
@@ -258,7 +262,9 @@ make install PREFIX=$HOME/.local">copy</button></div>
   active profile and hands the link to Sober.</p>
           <ul><li>It’s <b>opt-in</b> — Pigment never changes your handler on its own.</li>
     <li>It’s <b>fully reversible</b> — turn the switch off to hand the handler back to Sober.</li>
-    <li>If anything fails, Pigment still launches Sober directly, so you’re never stranded.</li></ul>
+    <li>If anything fails, Pigment still launches Sober directly, so you’re never stranded.</li>
+    <li>It works with <code class="inl">xdg-open</code> too, which Sway, Hyprland, i3, COSMIC and browsers like Chrome use
+    to open links.</li></ul>
           <p>On KDE, Pigment refreshes the desktop/service caches so the change takes effect immediately.</p>
         </div>
       </div>
@@ -295,6 +301,10 @@ make install PREFIX=$HOME/.local">copy</button></div>
           <h3 id="the-default-launcher-switch-doesn-t-stick">The default-launcher switch doesn’t stick</h3>
           <p>Pigment refreshes the desktop and (on KDE) the service cache automatically. If a link still opens the wrong
   app, toggle the switch off and on again.</p>
+          <p>Pressing Play opened a browser tab instead? Pigment 0.2.2 and older wrote a handler entry that
+  <code class="inl">xdg-open</code> couldn’t read. Update to 0.2.3 and open Pigment once; it repairs the entry for you.
+  One limit remains: if <code class="inl">pigment-launch</code> is installed in a folder whose path contains a space,
+  <code class="inl">xdg-open</code> still can’t start it, so install it to a path without spaces.</p>
           <h3 id="discord-presence-won-t-connect">Discord presence won’t connect</h3>
           <p>Pigment keeps retrying while the toggle is on, so it connects as soon as Discord starts, and reconnects if Discord restarts. Native, Flatpak (Discord, Canary, Vesktop) and Snap Discord are supported.</p>
           <h3 id="a-mod-or-preset-does-nothing">A mod or preset does nothing</h3>
