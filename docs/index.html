@@ -147,6 +147,33 @@ footer a { color: var(--muted); }
   z-index: 99; background: var(--bar); padding: .5rem .8rem; border-radius: 4px;
   border: 1px solid var(--violet); text-decoration: none; }
 
+/* ---- Videos ------------------------------------------------------------
+   Nothing loads from YouTube until the play button is pressed — the facade is
+   drawn locally, so the pages still make zero third-party requests at rest.
+   a facade is a .facade[data-yt] button inside a .demo, the page script swaps
+   it for the iframe */
+.demo { width: min(100%, 900px); margin-inline: auto; position: relative;
+  aspect-ratio: 16 / 9; border: 1px solid var(--edge); border-radius: 8px;
+  overflow: hidden; background: var(--sunk); }
+.demo iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.demo .facade {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: .35rem;
+  justify-items: center; cursor: pointer; text-align: center; padding: 1rem;
+  font-family: var(--mono); color: var(--text); border: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgb(124 58 237 / .22), transparent 68%),
+              linear-gradient(180deg, rgb(30 25 44 / .55), rgb(8 7 13 / .75));
+}
+.demo .facade:hover .tri { border-left-color: var(--magenta); transform: scale(1.06); }
+.tri { width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 25px;
+  border-color: transparent transparent transparent var(--violet);
+  margin-bottom: .55rem; transition: transform .15s ease, border-left-color .15s ease; }
+@media (prefers-reduced-motion: reduce) { .tri { transition: none; } }
+.demo .t { font-weight: 700; }
+.demo .s { color: var(--dim); font-size: 12.5px; }
+.demo-note { margin: .9rem 0 0; color: var(--dim); font-size: 12.5px; text-align: center; }
+.demo-note a { color: var(--blue); text-decoration: none; }
+.demo-note a:hover { text-decoration: underline; }
+
 
 /* ---- Landing page ------------------------------------------------------ */
 .desk { width: min(100% - 28px, 1180px); margin-inline: auto; padding: 68px 0 28px; }
@@ -197,30 +224,12 @@ h1 .hl { color: var(--violet); }
 .chip { font-size: 11.5px; color: var(--dim); border: 1px solid var(--edge-2);
   border-radius: 999px; padding: .05rem .5rem; }
 
-/* ---- Demo video --------------------------------------------------------
-   Nothing loads from YouTube until the play button is pressed — the facade is
-   drawn locally, so the page still makes zero third-party requests at rest. */
-.demo { width: min(100%, 900px); margin-inline: auto; position: relative;
-  aspect-ratio: 16 / 9; border: 1px solid var(--edge); border-radius: 8px;
-  overflow: hidden; background: var(--sunk); }
-.demo iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.demo .facade {
-  position: absolute; inset: 0; display: grid; place-content: center; gap: .35rem;
-  justify-items: center; cursor: pointer; text-align: center; padding: 1rem;
-  font-family: var(--mono); color: var(--text); border: 0;
-  background: radial-gradient(ellipse at 50% 45%, rgb(124 58 237 / .22), transparent 68%),
-              linear-gradient(180deg, rgb(30 25 44 / .55), rgb(8 7 13 / .75));
-}
-.demo .facade:hover .tri { border-left-color: var(--magenta); transform: scale(1.06); }
-.tri { width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 25px;
-  border-color: transparent transparent transparent var(--violet);
-  margin-bottom: .55rem; transition: transform .15s ease, border-left-color .15s ease; }
-@media (prefers-reduced-motion: reduce) { .tri { transition: none; } }
-.demo .t { font-weight: 700; }
-.demo .s { color: var(--dim); font-size: 12.5px; }
-.demo-note { margin: .9rem 0 0; color: var(--dim); font-size: 12.5px; text-align: center; }
-.demo-note a { color: var(--blue); text-decoration: none; }
-.demo-note a:hover { text-decoration: underline; }
+/* ---- Videos (the facade itself lives in theme.css) ---------------------- */
+.demos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: start; }
+@media (max-width: 760px) { .demos { grid-template-columns: 1fr; } }
+.clip { margin: 0; min-width: 0; scroll-margin-top: 54px; }
+.clip .fn { margin: 0 0 .5rem; font-weight: 700; color: var(--text); }
+.clip .fn .path { color: var(--violet); }
 
 /* ---- Install paths ----------------------------------------------------- */
 .paths { display: grid; gap: .85rem; }
@@ -229,6 +238,8 @@ h1 .hl { color: var(--violet); }
 .path .run { margin-top: .5rem; }
 .stat { font-size: 11.5px; border: 1px solid var(--edge-2); border-radius: 999px;
   padding: .05rem .5rem; color: var(--dim); margin-left: .4rem; }
+.path .who a { color: var(--blue); text-decoration: none; }
+.path .who a:hover { text-decoration: underline; }
 
 </style>
 
@@ -423,18 +434,38 @@ h1 .hl { color: var(--violet); }
     <section class="win" id="demo">
       <header><span class="dots"><i></i><i></i><i></i></span><span class="wt">demo — mpv</span></header>
       <div class="body">
-        <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> mpv ./pigment-showcase.mkv</p>
-        <p class="hash"># a quick tour: installing, profiles, FastFlags and mods</p>
-        <div class="demo" id="demo-frame">
-          <button class="facade" type="button" id="demo-play"
-                  aria-label="Play the Pigment showcase video (loads YouTube)">
-            <span class="tri" aria-hidden="true"></span>
-            <span class="t">Bloxstrap for Linux | Pigment Showcase</span>
-            <span class="s">youtube · nothing loads until you press play</span>
-          </button>
+        <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> mpv ./pigment-showcase.mkv ./install-arch.mkv</p>
+        <p class="hash"># a quick tour of the app, and the whole arch install start to finish</p>
+        <div class="demos">
+          <figure class="clip" id="showcase">
+            <figcaption class="fn"><span class="path">./</span>pigment-showcase.mkv</figcaption>
+            <div class="demo">
+              <button class="facade" type="button" data-yt="f0jYXzVATeI"
+                      data-title="Bloxstrap for Linux | Pigment Showcase"
+                      aria-label="Play the Pigment showcase video (loads YouTube)">
+                <span class="tri" aria-hidden="true"></span>
+                <span class="t">Bloxstrap for Linux | Pigment Showcase</span>
+                <span class="s">youtube · nothing loads until you press play</span>
+              </button>
+            </div>
+            <p class="demo-note">Rather watch it on YouTube?
+              <a href="https://youtu.be/f0jYXzVATeI">Here you go</a>.</p>
+          </figure>
+          <figure class="clip" id="tutorial">
+            <figcaption class="fn"><span class="path">./</span>install-arch.mkv</figcaption>
+            <div class="demo">
+              <button class="facade" type="button" data-yt="isQyiBBmBL0"
+                      data-title="Pigment Installation Guide for Arch Based Systems"
+                      aria-label="Play the Arch installation tutorial (loads YouTube)">
+                <span class="tri" aria-hidden="true"></span>
+                <span class="t">Pigment Installation Guide for Arch Based Systems</span>
+                <span class="s">youtube · nothing loads until you press play</span>
+              </button>
+            </div>
+            <p class="demo-note">Rather watch it on YouTube?
+              <a href="https://youtu.be/isQyiBBmBL0">Here you go</a>.</p>
+          </figure>
         </div>
-        <p class="demo-note">Rather watch it on YouTube?
-          <a href="https://youtu.be/f0jYXzVATeI">Here you go</a>.</p>
       </div>
     </section>
 </div>
@@ -448,7 +479,8 @@ h1 .hl { color: var(--violet); }
           <div class="path">
             <h3>arch<span class="stat">arch · cachyos · endeavouros</span></h3>
             <p class="who">The regular release. If you like living on the edge,
-               <code>pigment-launcher-git</code> tracks main instead.</p>
+               <code>pigment-launcher-git</code> tracks main instead. First time?
+               <a href="#tutorial">There's a video walkthrough</a>.</p>
             <div class="run"><span class="p">$</span><code>yay -S pigment-launcher</code>
               <button class="copy" data-copy="yay -S pigment-launcher">copy</button></div>
           </div>
@@ -490,15 +522,17 @@ document.querySelectorAll(".copy").forEach(function (b) {
   });
 });
 
-// The demo stays a local drawing until it's asked for; only then does the
+// The videos stay local drawings until one's asked for; only then does a
 // YouTube player exist at all.
-document.getElementById("demo-play").addEventListener("click", function () {
-  var f = document.createElement("iframe");
-  f.src = "https://www.youtube-nocookie.com/embed/f0jYXzVATeI?autoplay=1&rel=0";
-  f.title = "Bloxstrap for Linux | Pigment Showcase";
-  f.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture";
-  f.referrerPolicy = "strict-origin-when-cross-origin";
-  f.allowFullscreen = true;
-  document.getElementById("demo-frame").replaceChildren(f);
+document.querySelectorAll(".facade[data-yt]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
+    f.title = b.dataset.title;
+    f.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.allowFullscreen = true;
+    b.parentNode.replaceChildren(f);
+  });
 });
 </script>

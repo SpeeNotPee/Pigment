@@ -44,6 +44,9 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
    long, so it scrolls on its own rather than widening the page. */
 .run.block { align-items: flex-start; }
 .run.block code { white-space: pre; overflow-x: auto; flex: 1; min-width: 0; }
+/* the video sits in the text column, not centered across the whole window */
+.prose .demo { width: min(100%, 78ch); margin: 0; }
+.prose .demo-note { margin: .5rem 0 .85rem; color: var(--dim); text-align: left; }
 </style>
 
 <a class="skip" href="#overview">Skip to content</a>
@@ -134,6 +137,17 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
           <p><b>Arch, CachyOS, EndeavourOS, Manjaro</b>: it’s on the AUR.</p>
           <div class="run block"><span class="p">$</span><code>yay -S pigment-launcher</code><button class="copy" data-copy="yay -S pigment-launcher">copy</button></div>
           <p><code class="inl">pigment-launcher-git</code> tracks <code class="inl">main</code> if you’d rather live on the edge.</p>
+          <p id="arch-video">Rather watch than read? Here’s the whole Arch install, start to finish:</p>
+          <div class="demo">
+            <button class="facade" type="button" data-yt="isQyiBBmBL0"
+                    data-title="Pigment Installation Guide for Arch Based Systems"
+                    aria-label="Play the Arch installation tutorial (loads YouTube)">
+              <span class="tri" aria-hidden="true"></span>
+              <span class="t">Pigment Installation Guide for Arch Based Systems</span>
+              <span class="s">youtube · nothing loads until you press play</span>
+            </button>
+          </div>
+          <p class="demo-note">Or <a href="https://youtu.be/isQyiBBmBL0">watch it on YouTube</a>.</p>
           <p><b>Debian 13+, Ubuntu 24.04+, Mint 22+, Pop!_OS</b>: there’s no <code class="inl">.deb</code>, but there’s a script that does the whole source build for you. It installs the apt dependencies, checks your GTK and libadwaita versions <i>before</i> building, and sets up rustup where you need it: Debian 13 and Ubuntu 24.04 package a <code class="inl">rustc</code> older than the 1.92 floor, while Ubuntu 26.04’s is new enough.</p>
           <div class="run block"><span class="p">$</span><code>git clone https://github.com/SpeeNotPee/Pigment.git
 cd Pigment
@@ -405,6 +419,20 @@ document.querySelectorAll(".copy").forEach(function (b) {
       b.textContent = "copied"; b.dataset.done = "true";
       setTimeout(function () { b.textContent = old; b.dataset.done = "false"; }, 1400);
     });
+  });
+});
+
+// The videos stay local drawings until one's asked for; only then does a
+// YouTube player exist at all.
+document.querySelectorAll(".facade[data-yt]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0";
+    f.title = b.dataset.title;
+    f.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.allowFullscreen = true;
+    b.parentNode.replaceChildren(f);
   });
 });
 

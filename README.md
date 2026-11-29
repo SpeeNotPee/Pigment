@@ -2,6 +2,7 @@
 
 **[Website](https://pigmentlab.net/)** ·
 **[Documentation](https://pigmentlab.net/guide.html)** ·
+**[Install video](https://youtu.be/isQyiBBmBL0)** ·
 **[Report a bug](https://github.com/SpeeNotPee/Pigment/issues/new/choose)**
 
 A Roblox launcher and manager for Linux, a Bloxstrap front end for
@@ -70,6 +71,10 @@ yay -S pigment-launcher-git    # builds the latest git main
 
 Works on Arch and its derivatives (CachyOS, EndeavourOS, Manjaro). See
 [COMPATIBILITY.md](COMPATIBILITY.md) for per-distro notes.
+
+Rather watch than read? Here's the whole Arch install, start to finish:
+
+<a href="https://youtu.be/isQyiBBmBL0"><img src="https://img.youtube.com/vi/isQyiBBmBL0/maxresdefault.jpg" alt="Pigment Installation Guide for Arch Based Systems (YouTube)" width="560"></a>
 
 ### Arch — from source (PKGBUILD)
 
