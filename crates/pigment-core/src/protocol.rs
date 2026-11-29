@@ -49,8 +49,12 @@ pub fn user_applications_dir() -> Option<PathBuf> {
 }
 
 /// Render the desktop file contents that make `pigment-launch` the handler.
-/// handler, not a launchable app. path gets quoted + `%` doubled per the desktop spec,
-/// n i flat out refuse the chars whose escaping rules r a minefield
+/// handler, not a launchable app. a plain path goes in unquoted: xdg-utils (xdg-open on
+/// sway/hyprland/i3/cosmic, n anything that shells out to it like chrome) reads Exec w/ a
+/// bare `read first rest`, so a quoted path came out WITH the quotes, didnt resolve, n links
+/// fell back to the browser. only a path w/ reserved chars (spaces etc) gets quoted + `%`
+/// doubled per the desktop spec, gio n kde handle that. the chars whose escaping rules r a
+/// minefield get refused outright
 pub fn launcher_desktop_file(exec: &Path) -> Result<String, ProtocolError> {
     let raw = exec
         .to_str()
@@ -61,19 +65,35 @@ pub fn launcher_desktop_file(exec: &Path) -> Result<String, ProtocolError> {
     {
         return Err(ProtocolError::BadExecPath(exec.to_path_buf()));
     }
-    let quoted = raw.replace('%', "%%");
+    let program = if needs_exec_quoting(raw) {
+        format!("\"{}\"", raw.replace('%', "%%"))
+    } else {
+        raw.to_string()
+    };
     Ok(format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=Pigment (Roblox Launcher)\n\
          Comment=Applies your Pigment profile, then launches Roblox via Sober\n\
          TryExec={raw}\n\
-         Exec=\"{quoted}\" %u\n\
+         Exec={program} %u\n\
          Terminal=false\n\
          NoDisplay=true\n\
          Categories=Game;\n\
          MimeType=x-scheme-handler/roblox;x-scheme-handler/roblox-player;\n"
     ))
+}
+
+/// the desktop entry spec's reserved chars (an arg w/ any of these must be quoted), plus `%`
+/// which would need doubling n whitespace in general
+fn needs_exec_quoting(raw: &str) -> bool {
+    raw.chars().any(|c| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '%' | '\'' | '>' | '<' | '~' | '|' | '&' | ';' | '*' | '?' | '#' | '(' | ')'
+            )
+    })
 }
 
 /// who owns one scheme rn, per xdg-mime
@@ -199,6 +219,37 @@ pub fn restore_previous(paths: &PigmentPaths) -> Result<(), ProtocolError> {
     })
 }
 
+/// installs from b4 the unquoted-Exec fix still have the old quoted file, so xdg-open keeps
+/// falling back to the browser until they re-register. the gui calls this on startup: if our
+/// handler file exists n differs from what i'd write now, rewrite it for the SAME binary it
+/// already points at (its TryExec), never the exe that happens to be running.
+/// Ok(true) = rewrote it. no file = not registered = left alone
+pub fn upgrade_launcher_file() -> Result<bool, ProtocolError> {
+    let dir = user_applications_dir().ok_or(ProtocolError::NoApplicationsDir)?;
+    let changed = upgrade_launcher_file_in(&dir)?;
+    if changed {
+        refresh_desktop_caches(&dir);
+    }
+    Ok(changed)
+}
+
+fn upgrade_launcher_file_in(applications_dir: &Path) -> Result<bool, ProtocolError> {
+    let path = applications_dir.join(PIGMENT_DESKTOP);
+    let Ok(current) = std::fs::read_to_string(&path) else {
+        return Ok(false);
+    };
+    let Some(exec) = current.lines().find_map(|l| l.strip_prefix("TryExec=")) else {
+        return Ok(false);
+    };
+    let wanted = launcher_desktop_file(Path::new(exec))?;
+    if wanted == current {
+        return Ok(false);
+    }
+    crate::util::write_atomic(&path, wanted.as_bytes())
+        .map_err(|source| ProtocolError::Write { path, source })?;
+    Ok(true)
+}
+
 /// `xdg-mime default <desktop> <scheme>`, surfacing failures.
 fn xdg_mime_default(desktop: &str, scheme: &str) -> Result<(), ProtocolError> {
     let out = Command::new("xdg-mime")
@@ -224,11 +275,67 @@ mod tests {
     #[test]
     fn desktop_file_forwards_uri_and_declares_schemes() {
         let text = launcher_desktop_file(Path::new("/usr/bin/pigment-launch")).unwrap();
-        assert!(text.contains("Exec=\"/usr/bin/pigment-launch\" %u"));
+        assert!(text.contains("Exec=/usr/bin/pigment-launch %u\n"), "{text}");
         assert!(text.contains("TryExec=/usr/bin/pigment-launch\n"));
         assert!(text.contains("x-scheme-handler/roblox;x-scheme-handler/roblox-player;"));
         assert!(text.contains("NoDisplay=true"));
         assert!(text.starts_with("[Desktop Entry]"));
+    }
+
+    /// what xdg-utils' xdg-open n xdg-mime do w/ Exec: `read first rest`, then `command -v
+    /// "$first"`. no quote handling at all, so a quoted path reads as `"/usr/bin/..."` w/ the
+    /// quotes n xdg-open skips the handler n falls back to the browser
+    fn xdg_utils_command(desktop_file: &str) -> String {
+        let exec = desktop_file
+            .lines()
+            .find_map(|l| l.strip_prefix("Exec="))
+            .expect("Exec line");
+        exec.split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    #[test]
+    fn plain_exec_path_is_found_by_xdg_utils() {
+        for p in [
+            "/usr/bin/pigment-launch",
+            "/usr/local/bin/pigment-launch",
+            "/home/alex/.local/bin/pigment-launch",
+        ] {
+            let text = launcher_desktop_file(Path::new(p)).unwrap();
+            assert_eq!(xdg_utils_command(&text), p, "{text}");
+        }
+    }
+
+    /// what pre-fix pigment wrote: quoted Exec that xdg-open cant resolve
+    const OLD_QUOTED_FILE: &str = "[Desktop Entry]\nType=Application\n\
+        Name=Pigment (Roblox Launcher)\nTryExec=/usr/bin/pigment-launch\n\
+        Exec=\"/usr/bin/pigment-launch\" %u\nNoDisplay=true\n\
+        MimeType=x-scheme-handler/roblox;x-scheme-handler/roblox-player;\n";
+
+    #[test]
+    fn existing_quoted_handler_file_gets_rewritten_for_the_same_binary() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(PIGMENT_DESKTOP);
+        std::fs::write(&file, OLD_QUOTED_FILE).unwrap();
+
+        assert!(upgrade_launcher_file_in(dir.path()).unwrap());
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            xdg_utils_command(&text),
+            "/usr/bin/pigment-launch",
+            "{text}"
+        );
+        //2nd run: already current, nothing to do
+        assert!(!upgrade_launcher_file_in(dir.path()).unwrap());
+    }
+
+    #[test]
+    fn no_handler_file_means_nothing_gets_registered() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!upgrade_launcher_file_in(dir.path()).unwrap());
+        assert!(!dir.path().join(PIGMENT_DESKTOP).exists());
     }
 
     #[test]

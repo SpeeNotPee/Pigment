@@ -205,6 +205,29 @@ impl ProfileStore {
         })
     }
 
+    /// mods live in profiles, so the mods page needs one active b4 it can enable anything.
+    /// nothing active = snapshot the current setup into a NEW profile n make it active.
+    /// if `name` is taken (an old inactive profile), i use "name 2", "name 3".. instead:
+    /// reusing it applied that old profile n wiped the current settings n flags.
+    /// Ok(Some(name)) = made + activated that one, Ok(None) = one was already active
+    pub fn ensure_active(
+        &self,
+        sober: &SoberPaths,
+        name: &str,
+    ) -> Result<Option<String>, ProfileError> {
+        if self.active().is_some() {
+            return Ok(None);
+        }
+        let config = Config::load(sober.config_file())?;
+        let free = std::iter::once(name.to_string())
+            .chain((2..1000).map(|n| format!("{name} {n}")))
+            .find(|n| !self.exists(n))
+            .ok_or_else(|| ProfileError::InvalidName(name.to_string()))?;
+        self.save(&Profile::snapshot(free.as_str(), &config))?;
+        self.set_active(Some(&free))?;
+        Ok(Some(free))
+    }
+
     /// Resolve a mod name to its source directory in the library, if it exists.
     /// names straight outta a profile json r untrusted, so `../../.ssh` = missing, not copied
     fn resolve_mod(&self, name: &str) -> Option<ModSource> {
@@ -216,6 +239,34 @@ impl ProfileStore {
     }
 
     pub fn apply(
+        &self,
+        profile: &Profile,
+        sober: &SoberPaths,
+    ) -> Result<ApplyReport, ProfileError> {
+        let _lock = self.apply_lock()?;
+        self.apply_locked(profile, sober)
+    }
+
+    /// one apply at a time, across processes: the gui n a pigment-launch from a roblox://
+    /// link used to interleave, n one's copied files went missing from the manifest the other
+    /// saved, so they turned into permanent "hand placed" files. flock, dropped w/ the file
+    fn apply_lock(&self) -> Result<fs::File, ProfileError> {
+        let path = self.paths.config_dir().join(".apply.lock");
+        let lock = fs::create_dir_all(self.paths.config_dir()).and_then(|()| {
+            let f = fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(&path)?;
+            f.lock()?;
+            Ok(f)
+        });
+        lock.map_err(|source| ProfileError::Io { path, source })
+    }
+
+    /// apply w/ the lock already held. flock locks from 2 opens conflict even in one
+    /// process, so nothing in here may take it again
+    fn apply_locked(
         &self,
         profile: &Profile,
         sober: &SoberPaths,
@@ -255,28 +306,40 @@ impl ProfileStore {
     /// apply whatever profile is active rn. Ok(None) = nothing active, launch w/ config as-is
     /// shared by pigment-launch and the gui join buttons so they cant drift apart
     pub fn apply_active(&self, sober: &SoberPaths) -> Result<Option<ApplyReport>, ProfileError> {
+        //nothing active = nothing to lock for, so a plain launch never needs a writable config dir
+        if self.active().is_none() {
+            return Ok(None);
+        }
+        let _lock = self.apply_lock()?;
         let Some(name) = self.active() else {
             return Ok(None);
         };
         let profile = self.load(&name)?;
-        self.apply(&profile, sober).map(Some)
+        self.apply_locked(&profile, sober).map(Some)
     }
 
     /// THE way pages edit stuff. active profile = source of truth, so i edit it, save it,
     /// then apply it. Ok(None) means no active profile, caller writes config.json itself.
-    /// b4 this the fflags/settings pages only wrote config.json n the next apply reverted em
+    /// b4 this the fflags/settings pages only wrote config.json n the next apply reverted em.
+    /// the lock covers the load too, so 2 edits at once cant each save over the other.
+    /// `edit` runs w/ the apply lock held: it must only change the profile, never call
+    /// apply/apply_active/update_active itself, or it deadlocks on its own lock
     pub fn update_active(
         &self,
         sober: &SoberPaths,
         edit: impl FnOnce(&mut Profile),
     ) -> Result<Option<ApplyReport>, ProfileError> {
+        if self.active().is_none() {
+            return Ok(None);
+        }
+        let _lock = self.apply_lock()?;
         let Some(name) = self.active() else {
             return Ok(None);
         };
         let mut profile = self.load(&name)?;
         edit(&mut profile);
         self.save(&profile)?;
-        self.apply(&profile, sober).map(Some)
+        self.apply_locked(&profile, sober).map(Some)
     }
 }
 
@@ -514,5 +577,104 @@ mod tests {
         let sober = SoberPaths::from_home(home.path()); // no config written
         let err = store.apply(&Profile::new("x"), &sober).unwrap_err();
         assert!(matches!(err, ProfileError::Config(_)));
+    }
+
+    /// gui "make active" racing a roblox:// launch: two applies w/ different mods at once.
+    /// whatever wins, every file pigment copied must be in the manifest after, or it turns
+    /// into a "hand placed" file that blocks the mod forever
+    #[test]
+    fn concurrent_applies_never_leave_stray_overlay_files() {
+        let mut leaked = Vec::new();
+        for round in 0..12 {
+            let (_d, store) = store();
+            let home = tempfile::tempdir().unwrap();
+            let sober = fake_sober(home.path());
+            for m in ["modA", "modB"] {
+                for i in 0..150 {
+                    let p = store
+                        .paths()
+                        .mods_dir()
+                        .join(m)
+                        .join(format!("content/textures/{m}_{i}/f.png"));
+                    fs::create_dir_all(p.parent().unwrap()).unwrap();
+                    fs::write(p, m).unwrap();
+                }
+            }
+            let mut a = Profile::new("A");
+            a.mods = vec!["modA".into()];
+            let mut b = Profile::new("B");
+            b.mods = vec!["modB".into()];
+            store.apply(&a, &sober).unwrap();
+
+            std::thread::scope(|s| {
+                let t1 = s.spawn(|| store.apply(&a, &sober).map(|_| ()));
+                let t2 = s.spawn(|| store.apply(&b, &sober).map(|_| ()));
+                t1.join().unwrap().unwrap();
+                t2.join().unwrap().unwrap();
+            });
+
+            let rep = store.apply(&a, &sober).unwrap();
+            let stray = mods::unmanaged_overlay_files(sober.asset_overlay_dir()).unwrap();
+            if !stray.is_empty() || !rep.overlay.blocked_by_unmanaged.is_empty() {
+                leaked.push((round, stray.len(), rep.overlay.blocked_by_unmanaged.len()));
+            }
+        }
+        assert!(leaked.is_empty(), "(round, stray, blocked): {leaked:?}");
+    }
+
+    /// enabling a mod w/ nothing active while an old inactive "Default" exists: the user's
+    /// current settings n flags must survive, n the old Default must not get clobbered
+    #[test]
+    fn ensure_active_keeps_current_setup_when_an_old_default_exists() {
+        let (_d, store) = store();
+        let home = tempfile::tempdir().unwrap();
+        let sober = SoberPaths::from_home(home.path());
+        fs::create_dir_all(sober.config_file().parent().unwrap()).unwrap();
+        fs::write(
+            sober.config_file(),
+            r#"{"use_opengl": true, "fflags": {"FFlagCurrent": 1}}"#,
+        )
+        .unwrap();
+        let mut old = Profile::new("Default");
+        old.settings.insert("use_opengl".into(), Value::Bool(false));
+        old.fflags.insert("FFlagOld".into(), Value::from(1));
+        store.save(&old).unwrap();
+        assert_eq!(store.active(), None);
+
+        //what the mods page does on the first toggle
+        let made = store.ensure_active(&sober, "Default").unwrap();
+        store
+            .update_active(&sober, |p| p.mods.push("somemod".into()))
+            .unwrap();
+
+        let cfg = Config::load(sober.config_file()).unwrap();
+        assert_eq!(cfg.get_bool("use_opengl"), Some(true));
+        let flags = cfg.fflags().unwrap();
+        assert!(flags.contains_key("FFlagCurrent"), "{flags:?}");
+        assert!(!flags.contains_key("FFlagOld"), "{flags:?}");
+        assert_eq!(store.load("Default").unwrap(), old, "old Default clobbered");
+        assert_eq!(
+            made,
+            store.active(),
+            "note must name the profile made active"
+        );
+    }
+
+    /// no active profile = nothing to apply, so a launch must not need to write pigment's
+    /// config dir (for the lock file) n must not report a profile problem
+    #[test]
+    fn no_active_profile_needs_no_write_access() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, store) = store();
+        let home = tempfile::tempdir().unwrap();
+        let sober = fake_sober(home.path());
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o500)).unwrap();
+        let applied = store.apply_active(&sober).map(|r| r.is_none());
+        let updated = store
+            .update_active(&sober, |_| panic!("no profile"))
+            .map(|r| r.is_none());
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(matches!(applied, Ok(true)), "{applied:?}");
+        assert!(matches!(updated, Ok(true)), "{updated:?}");
     }
 }

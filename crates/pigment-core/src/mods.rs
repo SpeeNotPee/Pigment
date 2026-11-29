@@ -149,7 +149,8 @@ fn write_manifest(overlay_dir: &Path, files: Vec<String>) -> io::Result<()> {
     crate::util::write_atomic(&manifest_path(overlay_dir), &json)
 }
 
-/// overlay files pigment dont own: hand placed ones. manifest + junk excluded
+/// overlay files pigment dont own: hand placed ones. manifest + junk excluded.
+/// symlinks count too, they r always the user's (pigment only ever writes plain files)
 pub fn unmanaged_overlay_files(overlay_dir: impl AsRef<Path>) -> io::Result<Vec<String>> {
     let overlay_dir = overlay_dir.as_ref();
     if !overlay_dir.is_dir() {
@@ -159,7 +160,7 @@ pub fn unmanaged_overlay_files(overlay_dir: impl AsRef<Path>) -> io::Result<Vec<
         .map(|m| m.files.into_iter().collect())
         .unwrap_or_default();
     let mut all = Vec::new();
-    collect_files(overlay_dir, overlay_dir, &mut all)?;
+    collect_overlay_entries(overlay_dir, overlay_dir, &mut all)?;
     all.retain(|f| f != MANIFEST_NAME && !ours.contains(f));
     all.sort();
     Ok(all)
@@ -172,7 +173,7 @@ fn adopt_overlay(overlay_dir: &Path) -> io::Result<Option<PathBuf>> {
         return Ok(None);
     }
     let mut existing = Vec::new();
-    collect_files(overlay_dir, overlay_dir, &mut existing)?;
+    collect_overlay_entries(overlay_dir, overlay_dir, &mut existing)?;
     if existing.is_empty() {
         return Ok(None);
     }
@@ -186,13 +187,15 @@ fn adopt_overlay(overlay_dir: &Path) -> io::Result<Option<PathBuf>> {
     Ok(Some(backup))
 }
 
-/// delete the files the manifest says r ours, then prune empty dirs they left
+/// delete the files the manifest says r ours, then prune empty dirs they left.
+/// never thru a symlink: if the user swapped a dir for a link, the path now points at
+/// their stuff, not ours
 fn remove_managed(overlay_dir: &Path) -> io::Result<()> {
     let Some(m) = read_manifest(overlay_dir) else {
         return Ok(());
     };
     for rel in m.files {
-        if !crate::library::is_safe_rel_path(&rel) {
+        if !crate::library::is_safe_rel_path(&rel) || crosses_symlink(overlay_dir, &rel) {
             continue;
         }
         let p = overlay_dir.join(&rel);
@@ -229,8 +232,9 @@ pub fn compose_overlay(
     let mut skipped = Vec::new();
     for m in ordered_mods {
         for rel in m.files()? {
-            //a hand placed file wins over mods. i report it instead of stomping on it
-            if unmanaged.contains(&rel) {
+            //a hand placed file wins over mods. i report it instead of stomping on it.
+            //same for a path that goes thru a symlink, writing there lands outside the overlay
+            if unmanaged.contains(&rel) || crosses_symlink(overlay_dir, &rel) {
                 skipped.push(rel);
                 continue;
             }
@@ -271,6 +275,38 @@ fn collect_files(base: &Path, dir: &Path, out: &mut Vec<String>) -> io::Result<(
         }
     }
     Ok(())
+}
+
+/// like collect_files but for the overlay: anything that isnt a real dir is an entry,
+/// symlinks included (not followed). collect_files skipping them made a linked file or dir
+/// invisible, so compose wrote thru it n remove_managed deleted thru it
+fn collect_overlay_entries(base: &Path, dir: &Path, out: &mut Vec<String>) -> io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            collect_overlay_entries(base, &path, out)?;
+        } else if let Ok(rel) = path.strip_prefix(base) {
+            out.push(rel_to_slash(rel));
+        }
+    }
+    Ok(())
+}
+
+/// does overlay_dir/rel, or any dir on the way to it, sit on a symlink? the overlay dir
+/// itself may be a link (thats the user moving it to another drive), only whats inside counts
+fn crosses_symlink(overlay_dir: &Path, rel: &str) -> bool {
+    let mut p = overlay_dir.to_path_buf();
+    for part in rel.split('/') {
+        p.push(part);
+        match fs::symlink_metadata(&p) {
+            Ok(md) if md.file_type().is_symlink() => return true,
+            Ok(_) => {}
+            //nothing here yet, so nothing deeper can be a link either
+            Err(_) => return false,
+        }
+    }
+    false
 }
 
 fn rel_to_slash(rel: &Path) -> String {
@@ -477,5 +513,95 @@ mod tests {
         let rep = compose_overlay(&overlay, &[ModSource::new("a", &a)]).unwrap();
         assert_eq!(rep.blocked_by_unmanaged, vec!["content/x.png".to_string()]);
         assert_eq!(fs::read(overlay.join("content/x.png")).unwrap(), b"hand");
+    }
+
+    //symlinks ppl put in the overlay point at their real files. compose must never write or
+    //delete thru one, or enabling a mod overwrites stuff outside the overlay n disabling deletes it
+    #[test]
+    fn symlinked_file_in_overlay_is_not_written_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside");
+        write_file(&outside, "x.png", b"precious");
+        let overlay = dir.path().join("asset_overlay");
+        compose_overlay(&overlay, &[]).unwrap(); //manifest exists, so no adopt
+        fs::create_dir_all(overlay.join("content")).unwrap();
+        std::os::unix::fs::symlink(outside.join("x.png"), overlay.join("content/x.png")).unwrap();
+        let a = dir.path().join("a");
+        write_file(&a, "content/x.png", b"MOD BYTES");
+
+        let rep = compose_overlay(&overlay, &[ModSource::new("a", &a)]).unwrap();
+        assert_eq!(fs::read(outside.join("x.png")).unwrap(), b"precious");
+        assert_eq!(rep.blocked_by_unmanaged, vec!["content/x.png".to_string()]);
+
+        compose_overlay(&overlay, &[]).unwrap();
+        assert_eq!(fs::read(outside.join("x.png")).unwrap(), b"precious");
+        assert!(fs::symlink_metadata(overlay.join("content/x.png")).is_ok());
+    }
+
+    #[test]
+    fn symlinked_dir_in_overlay_is_not_written_through_or_pruned() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("my_textures");
+        write_file(&outside, "textures/x.png", b"precious");
+        let overlay = dir.path().join("asset_overlay");
+        compose_overlay(&overlay, &[]).unwrap();
+        std::os::unix::fs::symlink(&outside, overlay.join("content")).unwrap();
+        let a = dir.path().join("a");
+        write_file(&a, "content/textures/x.png", b"MOD BYTES");
+        write_file(&a, "content/textures/new.png", b"MOD BYTES");
+
+        let rep = compose_overlay(&overlay, &[ModSource::new("a", &a)]).unwrap();
+        assert_eq!(
+            fs::read(outside.join("textures/x.png")).unwrap(),
+            b"precious"
+        );
+        assert!(!outside.join("textures/new.png").exists());
+        assert_eq!(rep.file_count(), 0);
+
+        compose_overlay(&overlay, &[]).unwrap();
+        assert_eq!(
+            fs::read(outside.join("textures/x.png")).unwrap(),
+            b"precious"
+        );
+    }
+
+    #[test]
+    fn managed_dir_swapped_for_a_link_is_not_deleted_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a");
+        write_file(&a, "content/textures/x.png", b"MOD BYTES");
+        let overlay = dir.path().join("asset_overlay");
+        compose_overlay(&overlay, &[ModSource::new("a", &a)]).unwrap();
+
+        //user swaps the dir pigment made for a link to their own folder w/ the same layout
+        let outside = dir.path().join("my_textures");
+        write_file(&outside, "textures/x.png", b"precious");
+        fs::remove_dir_all(overlay.join("content")).unwrap();
+        std::os::unix::fs::symlink(&outside, overlay.join("content")).unwrap();
+
+        compose_overlay(&overlay, &[]).unwrap();
+        assert_eq!(
+            fs::read(outside.join("textures/x.png")).unwrap(),
+            b"precious"
+        );
+        assert!(outside.join("textures").is_dir());
+    }
+
+    #[test]
+    fn overlay_holding_only_symlinks_is_not_written_through() {
+        //no manifest yet: the first compose adopts the overlay (link n all) into the
+        //backup instead of writing thru the link
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside");
+        write_file(&outside, "x.png", b"precious");
+        let overlay = dir.path().join("asset_overlay");
+        fs::create_dir_all(overlay.join("content")).unwrap();
+        std::os::unix::fs::symlink(outside.join("x.png"), overlay.join("content/x.png")).unwrap();
+        let a = dir.path().join("a");
+        write_file(&a, "content/x.png", b"MOD BYTES");
+
+        compose_overlay(&overlay, &[ModSource::new("a", &a)]).unwrap();
+        compose_overlay(&overlay, &[]).unwrap();
+        assert_eq!(fs::read(outside.join("x.png")).unwrap(), b"precious");
     }
 }

@@ -536,23 +536,23 @@ fn populate(ctx: &Rc<Ctx>) {
 }
 
 /// Enable or disable a mod by editing the active profile's mod list and recomposing the
-/// overlay. auto creates "Default" if nothing is active, n now actually TELLS u it did.
+/// overlay. auto creates a profile from the current setup if nothing is active ("Default",
+/// or "Default 2".. if an old one exists), n TELLS u which one.
 /// returns extra notes for the status line
 fn set_enabled(ctx: &Rc<Ctx>, name: &str, enable: bool) -> Result<Vec<String>, String> {
     let mut notes = Vec::new();
-    if ctx.store.active().is_none() {
-        if !enable {
-            return Ok(notes); // disabling with no profile: nothing to do
-        }
-        //snapshot the current setup so applying it dont wipe settings
-        let profile = super::snapshot_profile("Default", &ctx.sober)?;
-        if !ctx.store.exists("Default") {
-            ctx.store.save(&profile).map_err(|e| e.to_string())?;
-        }
-        ctx.store
-            .set_active(Some("Default"))
-            .map_err(|e| e.to_string())?;
-        notes.push("Mods live in profiles, so Pigment created and activated a “Default” profile from your current setup.".into());
+    if ctx.store.active().is_none() && !enable {
+        return Ok(notes); // disabling with no profile: nothing to do
+    }
+    //snapshot the current setup so applying it dont wipe settings
+    if let Some(made) = ctx
+        .store
+        .ensure_active(ctx.sober.paths(), "Default")
+        .map_err(|e| e.to_string())?
+    {
+        notes.push(format!(
+            "Mods live in profiles, so Pigment created and activated a “{made}” profile from your current setup."
+        ));
     }
 
     let name = name.to_string();
