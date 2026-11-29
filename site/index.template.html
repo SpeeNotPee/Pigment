@@ -1,5 +1,5 @@
-<title>Pigment — Roblox on Linux</title>
-<meta name="description" content="Pigment is a Bloxstrap-class launcher and manager for Roblox on Linux, built on the Sober runtime. Settings, profiles, FastFlags and mods — without editing JSON.">
+<title>Pigment · Roblox on Linux, minus the JSON</title>
+<meta name="description" content="Pigment is basically Bloxstrap for Linux. It sits on top of Sober and gives you a proper app for settings, profiles, FastFlags and mods, so you can stop hand-editing JSON.">
 <link rel="canonical" href="https://pigmentlab.net/">
 
 <style>
@@ -117,14 +117,14 @@ h1 .hl { color: var(--violet); }
         <div class="fetch">
           <img src="__ICON__" alt="">
           <div>
-            <h1>Roblox on Linux, <span class="hl">done right.</span></h1>
-            <p class="tagline">The <b>Bloxstrap-class</b> launcher for Sober.</p>
+            <h1>Roblox on Linux, <span class="hl">minus the JSON.</span></h1>
+            <p class="tagline">Think <b>Bloxstrap</b>, but for Sober.</p>
             <div class="rule"></div>
             <dl class="kv">
-              <dt>Runtime</dt><dd><b>Sober</b> — the Android Roblox client, natively</dd>
+              <dt>Runtime</dt><dd><b>Sober</b>, which runs Roblox's Android client on your desktop</dd>
               <dt>Manages</dt><dd>settings · profiles · FastFlags · mods · activity</dd>
               <dt>Built with</dt><dd>Rust · GTK4 · libadwaita</dd>
-              <dt>Version</dt><dd><b>0.2.3</b> — MIT licensed</dd>
+              <dt>Version</dt><dd><b>0.2.3</b> · free and MIT licensed</dd>
               <dt>Needs</dt><dd>GTK <b>4.12+</b> · libadwaita <b>1.4+</b> · Rust <b>1.92+</b></dd>
             </dl>
             <div class="swatch" aria-hidden="true">
@@ -146,20 +146,20 @@ h1 .hl { color: var(--violet); }
       <header><span class="dots"><i></i><i></i><i></i></span><span class="wt">why — zsh</span></header>
       <div class="body">
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> cat ./why-sober.md</p>
-        <p class="hash"># three facts, in order — the whole reason Pigment exists</p>
+        <p class="hash"># how we ended up here, in three steps</p>
         <ol class="facts">
           <li><span class="n">01</span>
-            <div><h3>Wine is blocked</h3>
-              <p>Roblox's Hyperion anti-cheat rejects the Windows client under Wine.
-                 The way that used to work doesn't anymore.</p></div></li>
+            <div><h3>Wine is out</h3>
+              <p>Roblox's anti-cheat (Hyperion) blocks the Windows client under Wine now,
+                 so the old way of playing on Linux is gone.</p></div></li>
           <li><span class="n">02</span>
-            <div><h3>Sober runs the Android client</h3>
-              <p>VinegarHQ's Sober runs Roblox's Android build natively on your desktop.
-                 It's the one path that still works — and it works well.</p></div></li>
+            <div><h3>Sober is in</h3>
+              <p>VinegarHQ's Sober runs the Android version of Roblox right on your desktop.
+                 It's the one option that still works, and it works pretty well.</p></div></li>
           <li><span class="n">03</span>
-            <div><h3>Sober has no front end</h3>
-              <p>Every setting is a key in a JSON file you edit by hand. FastFlags, mods
-                 and profiles are yours to manage in a text editor. That's the gap.</p></div></li>
+            <div><h3>But Sober is all JSON</h3>
+              <p>There's no settings window. Every option is a key in a JSON file, and FastFlags,
+                 mods and profiles are all on you and a text editor. Pigment is the app that fixes that.</p></div></li>
         </ol>
       </div>
     </section>
@@ -168,41 +168,41 @@ h1 .hl { color: var(--violet); }
       <header><span class="dots"><i></i><i></i><i></i></span><span class="wt">features — zsh</span></header>
       <div class="body">
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> ls ~/pigment/features</p>
-        <p class="hash"># 6 entries — everything Sober keeps in JSON</p>
+        <p class="hash"># 6 things, aka everything Sober makes you do in JSON</p>
         <div class="entries">
           <div class="entry">
             <h3><span class="path">./</span>fastflags</h3>
-            <p>Bloxstrap's exact JSON format, so the flag lists people already share paste
-               straight in. Invalid JSON is caught before it ever reaches Sober.</p>
+            <p>Same JSON format as Bloxstrap, so the flag lists people share online paste
+               right in. Broken JSON gets caught before Sober ever sees it.</p>
             <div class="chips"><span class="chip">validated</span><span class="chip">bloxstrap-compatible</span></div>
           </div>
           <div class="entry">
             <h3><span class="path">./</span>settings</h3>
-            <p>A real, typed control for every key in Sober's config — not a text field
-               and a prayer.</p>
+            <p>A proper switch or dropdown for every key in Sober's config, instead of a
+               text box and a prayer.</p>
             <div class="chips"><span class="chip">every key</span></div>
           </div>
           <div class="entry">
             <h3><span class="path">./</span>profiles</h3>
-            <p>Main, alt, testing. Named setups applied one at a time, automatically on launch.</p>
+            <p>Keep a main, an alt and a testing setup and flip between them. Whichever one's active gets applied when you launch.</p>
             <div class="chips"><span class="chip">auto-apply</span></div>
           </div>
           <div class="entry">
             <h3><span class="path">./</span>mods</h3>
-            <p>File overlays through Sober's sanctioned asset overlay, validated against the
-               real Roblox asset tree so a typo can't silently do nothing.</p>
+            <p>Swap game files through Sober's built-in asset overlay. Pigment checks every
+               file against what Roblox actually ships, so a typo can't quietly do nothing.</p>
             <div class="chips"><span class="chip">apk-validated</span></div>
           </div>
           <div class="entry">
             <h3><span class="path">./</span>launcher</h3>
-            <p>Opt-in, reversible takeover of <code>roblox://</code> links, so clicking Play
-               applies your profile before Sober starts.</p>
+            <p>If you want, Pigment can take over <code>roblox://</code> links, so hitting Play
+               on the website loads your profile first. You can hand them back any time.</p>
             <div class="chips"><span class="chip">opt-in</span><span class="chip">reversible</span></div>
           </div>
           <div class="entry">
             <h3><span class="path">./</span>activity</h3>
-            <p>What you played, resolved from Sober's logs — plus Discord Rich Presence
-               if you want it.</p>
+            <p>See what you've been playing, pulled from Sober's logs. Discord Rich Presence
+               is in there too, if you're into that.</p>
             <div class="chips"><span class="chip">discord-rpc</span></div>
           </div>
         </div>
@@ -225,8 +225,8 @@ h1 .hl { color: var(--violet); }
           <p class="row"><span class="l">Handler</span><span class="m">pigment</span><span class="ok">✓</span></p>
           <p class="row"><span class="l">Profile</span><span class="m">main</span><span class="ok">✓</span></p>
         </div>
-        <p class="note"># what Pigment's Home page shows, live — Sober's version<br>
-          # sticks at 1.8.0, so it tracks the build date too</p>
+        <p class="note"># what you'll see on Pigment's Home page. Sober<br>
+          # stays on 1.8.0 for ages, so it checks the build date too</p>
       </div>
     </section>
 
@@ -245,7 +245,7 @@ h1 .hl { color: var(--violet); }
           <p class="row"><span class="l">Ubuntu 22.04</span><span class="m">—</span><span class="no">✗</span></p>
           <p class="row"><span class="l">Debian 12</span><span class="m">—</span><span class="no">✗</span></p>
         </div>
-        <p class="note"># ✗ ships libadwaita &lt; 1.4 — below the floor</p>
+        <p class="note"># ✗ means libadwaita older than 1.4. too old, sorry</p>
       </div>
     </section>
 
@@ -267,9 +267,9 @@ h1 .hl { color: var(--violet); }
       <div class="body">
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> flatpak info org.vinegarhq.Sober</p>
         <p class="note" style="margin-top:0">
-          Pigment doesn't reimplement the runtime. It drives Sober as-is, reading and
-          writing the same config Sober already uses — so you can stop using Pigment
-          at any time and nothing breaks.
+          Pigment sits on top of Sober and uses the same config file Sober already
+          reads. If you ever stop using Pigment, Sober keeps working like nothing
+          happened.
         </p>
       </div>
     </section>
@@ -281,7 +281,7 @@ h1 .hl { color: var(--violet); }
       <header><span class="dots"><i></i><i></i><i></i></span><span class="wt">demo — mpv</span></header>
       <div class="body">
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> mpv ./pigment-showcase.mkv</p>
-        <p class="hash"># the whole app, end to end — install, profiles, FastFlags, mods</p>
+        <p class="hash"># a quick tour: installing, profiles, FastFlags and mods</p>
         <div class="demo" id="demo-frame">
           <button class="facade" type="button" id="demo-play"
                   aria-label="Play the Pigment showcase video (loads YouTube)">
@@ -290,8 +290,8 @@ h1 .hl { color: var(--violet); }
             <span class="s">youtube · nothing loads until you press play</span>
           </button>
         </div>
-        <p class="demo-note">Prefer YouTube proper?
-          <a href="https://youtu.be/f0jYXzVATeI">Watch it there</a>.</p>
+        <p class="demo-note">Rather watch it on YouTube?
+          <a href="https://youtu.be/f0jYXzVATeI">Here you go</a>.</p>
       </div>
     </section>
 </div>
@@ -304,22 +304,23 @@ h1 .hl { color: var(--violet); }
         <div class="paths">
           <div class="path">
             <h3>arch<span class="stat">arch · cachyos · endeavouros</span></h3>
-            <p class="who">The versioned package. <code>pigment-launcher-git</code> tracks main
-               if you'd rather live on the edge.</p>
+            <p class="who">The regular release. If you like living on the edge,
+               <code>pigment-launcher-git</code> tracks main instead.</p>
             <div class="run"><span class="p">$</span><code>yay -S pigment-launcher</code>
               <button class="copy" data-copy="yay -S pigment-launcher">copy</button></div>
           </div>
           <div class="path">
             <h3>debian<span class="stat">debian 13 · ubuntu 24.04+ · mint · pop</span></h3>
-            <p class="who">One script: apt dependencies, a version check that fails fast on
-               releases too old to build, rustup where needed, then Pigment and Sober. No <code>.deb</code>.</p>
+            <p class="who">One script does the whole thing: grabs the apt packages, checks your distro
+               isn't too old before building anything, sets up rustup if you need it, then installs
+               Pigment and Sober. There's no <code>.deb</code>; it builds from source.</p>
             <div class="run"><span class="p">$</span><code>./packaging/install-debian.sh</code>
               <button class="copy" data-copy="./packaging/install-debian.sh">copy</button></div>
           </div>
           <div class="path">
             <h3>source<span class="stat">any distro</span></h3>
-            <p class="who">Builds the GUI and the protocol handler, installs to
-               <code>~/.local</code> with no root.</p>
+            <p class="who">Builds the app and the link handler and drops them in
+               <code>~/.local</code>, so you don't need root.</p>
             <div class="run"><span class="p">$</span><code>make install PREFIX=$HOME/.local</code>
               <button class="copy" data-copy="make install PREFIX=$HOME/.local">copy</button></div>
           </div>

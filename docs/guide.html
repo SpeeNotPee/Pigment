@@ -1,5 +1,5 @@
-<title>Pigment Documentation</title>
-<meta name="description" content="How to install, configure and use Pigment — the Bloxstrap-class launcher for Roblox on Linux, built on the Sober runtime.">
+<title>Pigment docs</title>
+<meta name="description" content="How to install and use Pigment, the Bloxstrap-style launcher that makes Sober (Roblox on Linux) a lot less fiddly.">
 <link rel="canonical" href="https://pigmentlab.net/guide.html">
 
 <style>
@@ -196,8 +196,8 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
   <span class="ws">~/pigmentlab/docs &nbsp;·&nbsp; <b>v0.2.3</b></span>
   <nav aria-label="Main">
     <a href="index.html">home</a>
-    <a href="#features">features</a>
-    <a href="#demo">demo</a>
+    <a href="index.html#features">features</a>
+    <a href="index.html#demo">demo</a>
     <a href="guide.html" aria-current="page" class="keep">docs</a>
     <a href="https://github.com/SpeeNotPee/Pigment">github</a>
   </nav>
@@ -239,13 +239,13 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> cat README.md</p>
         <h2>Overview</h2>
         <div class="prose">
-          <p>Pigment is a front end for <a href="https://sober.vinegarhq.org/">Sober</a>, the runtime that runs the
-  Android Roblox client on Linux. Roblox’s Hyperion anti-cheat blocks the Windows Player under Wine, so Sober
-  is the only working path — but Sober is configured by hand-editing a JSON file. Pigment gives it a real UI:
-  settings, profiles, FastFlags, mods, activity and Discord presence.</p>
-          <p>Pigment never reimplements the runtime. It <b>drives Sober as-is</b>: it reads and safely rewrites Sober’s
-  config, composes mods into Sober’s asset overlay, launches Sober, and can (optionally) become the
-  <code class="inl">roblox://</code> handler so it applies your profile before handing off.</p>
+          <p>Pigment is an app for <a href="https://sober.vinegarhq.org/">Sober</a>, the thing that runs the Android
+  version of Roblox on Linux. Roblox’s anti-cheat (Hyperion) blocks the Windows client under Wine, so Sober is
+  the only way to play right now. The catch is that you set Sober up by hand-editing a JSON file. Pigment gives you
+  an actual UI for it: settings, profiles, FastFlags, mods, activity and Discord presence.</p>
+          <p>Pigment <b>drives Sober as-is</b>. It reads and carefully rewrites Sober’s config, puts your mods into
+  Sober’s asset overlay, launches Sober, and (if you want) takes over <code class="inl">roblox://</code> links so
+  your profile gets applied before the game starts.</p>
         </div>
       </div>
     </section>
@@ -258,7 +258,7 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
         <div class="prose">
           <ul><li>The <b>Sober</b> Flatpak: <code class="inl">org.vinegarhq.Sober</code></li>
 <li><b>GTK 4.12+</b> and <b>libadwaita 1.4+</b> at runtime</li>
-<li><b>Rust 1.92+</b> and Cargo — only if you build from source. Debian 13 and Ubuntu 24.04 package an older <code class="inl">rustc</code>, so use <a href="https://rustup.rs/">rustup</a> there; Ubuntu 26.04's is new enough</li>
+<li><b>Rust 1.92+</b> and Cargo, but only if you build from source. Debian 13 and Ubuntu 24.04 package an older <code class="inl">rustc</code>, so use <a href="https://rustup.rs/">rustup</a> there; Ubuntu 26.04's is new enough</li>
 <li>Optional: <code class="inl">xdg-utils</code> (to set the default handler) and Discord (for Rich Presence)</li></ul>
         </div>
       </div>
@@ -274,18 +274,18 @@ code.inl { background: var(--sunk); border: 1px solid var(--edge); border-radius
           <div class="run block"><span class="p">$</span><code>flatpak install flathub org.vinegarhq.Sober</code><button class="copy" data-copy="flatpak install flathub org.vinegarhq.Sober">copy</button></div>
           <p>Open any experience once so Sober creates its config, or just launch it from Pigment’s Home page.</p>
           <h3 id="2-install-pigment">2. Install Pigment</h3>
-          <p><b>Arch, CachyOS, EndeavourOS, Manjaro</b> — from the AUR:</p>
+          <p><b>Arch, CachyOS, EndeavourOS, Manjaro</b>: it’s on the AUR.</p>
           <div class="run block"><span class="p">$</span><code>yay -S pigment-launcher</code><button class="copy" data-copy="yay -S pigment-launcher">copy</button></div>
           <p><code class="inl">pigment-launcher-git</code> tracks <code class="inl">main</code> if you’d rather live on the edge.</p>
-          <p><b>Debian 13+, Ubuntu 24.04+, Mint 22+, Pop!_OS</b> — there is no <code class="inl">.deb</code>, but a script does the whole source build for you. It installs the apt dependencies, checks your GTK and libadwaita versions <i>before</i> building, and sets up rustup where you need it: Debian 13 and Ubuntu 24.04 package a <code class="inl">rustc</code> older than the 1.92 floor, while Ubuntu 26.04’s is new enough.</p>
+          <p><b>Debian 13+, Ubuntu 24.04+, Mint 22+, Pop!_OS</b>: there’s no <code class="inl">.deb</code>, but there’s a script that does the whole source build for you. It installs the apt dependencies, checks your GTK and libadwaita versions <i>before</i> building, and sets up rustup where you need it: Debian 13 and Ubuntu 24.04 package a <code class="inl">rustc</code> older than the 1.92 floor, while Ubuntu 26.04’s is new enough.</p>
           <div class="run block"><span class="p">$</span><code>git clone https://github.com/SpeeNotPee/Pigment.git
 cd Pigment
 ./packaging/install-debian.sh</code><button class="copy" data-copy="git clone https://github.com/SpeeNotPee/Pigment.git
 cd Pigment
 ./packaging/install-debian.sh">copy</button></div>
-          <p><b>Ubuntu 22.04, Debian 12, Mint 21 and Pop!_OS 22.04 cannot run Pigment</b> — their libadwaita is below the 1.4 floor, and there is no Flatpak to bundle a newer one. The script tells you this in seconds instead of failing deep into a build. Upgrading the distro is the only path.</p>
-          <p><b>Steam Deck</b> — same source build, but install to <code class="inl">~/.local</code> so an OS update doesn’t wipe it.</p>
-          <p><b>Any distro</b> — from source:</p>
+          <p><b>Ubuntu 22.04, Debian 12, Mint 21 and Pop!_OS 22.04 can’t run Pigment</b>, sadly. Their libadwaita is older than 1.4, and there’s no Pigment Flatpak to bring a newer one along. The script tells you in a few seconds instead of letting a build fail halfway through. Upgrading your distro is the only way around it.</p>
+          <p><b>Steam Deck</b>: same source build, but install to <code class="inl">~/.local</code> so an OS update doesn’t wipe it.</p>
+          <p><b>Any other distro</b>: build it from source.</p>
           <div class="run block"><span class="p">$</span><code>git clone https://github.com/SpeeNotPee/Pigment.git
 cd Pigment
 make install PREFIX=$HOME/.local</code><button class="copy" data-copy="git clone https://github.com/SpeeNotPee/Pigment.git
@@ -302,8 +302,8 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> pigmentlab</p>
         <h2>First run</h2>
         <div class="prose">
-          <p>Launch <code class="inl">pigmentlab</code> from your app menu or terminal. The <b>Home</b> page shows whether Sober is installed and detected, which <i>build</i> it is, the Roblox client version it has fetched, and whether its config exists yet. Press <span class="kbd">Launch Roblox</span> to start Sober. If Sober has never run, open it once so it can create its configuration — then the Settings, FastFlags and other pages light up.</p>
-          <p>Home also checks Flathub in the background and shows a banner when a newer Sober build is available. This matters more than it sounds: VinegarHQ ships Sober as periodic <b>refreshes</b> that keep the same version number — 1.7.1 was rebuilt roughly weekly, and 1.8.0 follows the same pattern — and Roblox rejects clients that fall behind. A version match is not proof you are current, so Pigment compares the Flatpak commit instead.</p>
+          <p>Open <code class="inl">pigmentlab</code> from your app menu or a terminal. The <b>Home</b> page tells you whether Sober is installed, which <i>build</i> you have, which Roblox version it’s downloaded, and whether its config exists yet. Hit <span class="kbd">Launch Roblox</span> to start Sober. If Sober has never run before, open it once so it makes its config, and then the Settings, FastFlags and other pages wake up.</p>
+          <p>Home also checks Flathub in the background and shows a banner when there’s a newer Sober build. That matters more than you’d think: VinegarHQ ships Sober as regular <b>refreshes</b> that keep the same version number (1.7.1 got rebuilt about once a week, and 1.8.0 works the same way), and Roblox turns away clients that fall behind. The same version number doesn’t mean you’re up to date, which is why Pigment compares the Flatpak commit instead.</p>
         </div>
       </div>
     </section>
@@ -314,14 +314,14 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-settings</p>
         <h2>Settings</h2>
         <div class="prose">
-          <p>A typed switch or dropdown for <b>every one of the 13 documented Sober config keys</b>: Discord presence,
+          <p>There’s a switch or dropdown for <b>every one of the 13 documented Sober config keys</b>: Discord presence,
   the join button, Feral GameMode, OpenGL fallback, HiDPI scaling, server-location popup, close-on-leave,
   gamepad access, the console UI, the mobile home screen, storing your login in the keyring
   (<code class="inl">libsecret</code>, experimental), plus the graphics-optimization and touch-mode dropdowns.</p>
-          <p>Coverage is enforced by a test, so a key Sober adds upstream shows up as a failing build rather than a
-  silently missing switch.</p>
-          <p>Change what you like and press <span class="kbd">Apply Changes</span>. Pigment reloads the file first, so
-  keys it doesn’t manage — and any change Sober’s own settings made — are preserved. Restart Roblox to apply.</p>
+          <p>A test checks that every key is covered, so if Sober adds a new one, the build breaks instead of the
+  switch just quietly not existing.</p>
+          <p>Change whatever you want and press <span class="kbd">Apply Changes</span>. Pigment re-reads the file first, so
+  keys it doesn’t know about (and anything Sober’s own settings changed) stay put. Restart Roblox to see the changes.</p>
         </div>
       </div>
     </section>
@@ -332,11 +332,11 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-fastflags</p>
         <h2>FastFlags</h2>
         <div class="prose">
-          <p>FastFlags are Roblox engine variables. Pigment edits them as JSON in the <b>exact format Bloxstrap uses</b>,
-  so a Windows preset pastes straight in.</p>
-          <ul><li><b>Apply FastFlags</b> — validates the JSON (it must be an object) and saves it.</li>
-    <li><b>Clear All</b> — removes every FastFlag in one click, resetting to an empty set.</li>
-    <li><b>Import</b> — paste a Bloxstrap/ClientAppSettings JSON body and Apply.</li></ul>
+          <p>FastFlags are Roblox’s hidden engine settings. Pigment edits them as JSON in the <b>exact format Bloxstrap uses</b>,
+  so presets made for Windows paste straight in.</p>
+          <ul><li><b>Apply FastFlags</b> checks the JSON (it has to be an object) and saves it.</li>
+    <li><b>Clear All</b> wipes every FastFlag in one click.</li>
+    <li><b>Import</b> lets you paste a Bloxstrap/ClientAppSettings JSON body, then hit Apply.</li></ul>
         </div>
       </div>
     </section>
@@ -347,18 +347,18 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-mods</p>
         <h2>Mods</h2>
         <div class="prose">
-          <p>Mods replace game assets through Sober’s sanctioned <code class="inl">asset_overlay</code>. A mod is a folder
-  that mirrors Roblox’s asset layout — for example
+          <p>Mods swap out game files through Sober’s built-in <code class="inl">asset_overlay</code>. A mod is just a folder
+  laid out like Roblox’s own files, for example
   <code class="inl">content/textures/Cursors/KeyboardMouse/ArrowCursor.png</code>.</p>
           <ul><li><b>Install mod from folder…</b> copies the folder into your mod library.</li>
-    <li>Each mod is <b>validated against the real Roblox APK</b>; files at paths Roblox doesn’t ship are flagged
+    <li>Every mod gets <b>checked against the real Roblox APK</b>, and files at paths Roblox doesn’t ship get flagged
     as “won’t apply”.</li>
-    <li>Toggling a mod on adds it to your active profile and recomposes the overlay. <b>Conflicts</b> between
-    enabled mods are detected — the later mod wins.</li>
+    <li>Turning a mod on adds it to your active profile and rebuilds the overlay. If two enabled mods touch the
+    same file, Pigment spots it and the later one wins.</li>
     <li>No active profile yet? The first toggle saves your current setup as a new profile
-    (<span class="kbd">Default</span>, or <span class="kbd">Default 2</span> if that name is taken) and makes it active, so nothing you had is overwritten.</li>
-    <li>Files you put in the overlay yourself are left alone, and so are <b>symlinks</b>: Pigment never writes or
-    deletes through them. A mod file that would land on one is skipped and listed as blocked.</li></ul>
+    (<span class="kbd">Default</span>, or <span class="kbd">Default 2</span> if that name’s taken) and makes it active, so nothing you had gets overwritten.</li>
+    <li>Files you put in the overlay yourself are left alone, and so are <b>symlinks</b>. Pigment never writes or
+    deletes through them; a mod file that would land on one gets skipped and listed as blocked.</li></ul>
         </div>
       </div>
     </section>
@@ -369,13 +369,13 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-profiles</p>
         <h2>Profiles</h2>
         <div class="prose">
-          <p>A profile is a named bundle of settings, FastFlags and enabled mods — think <span class="kbd">main</span>,
-  <span class="kbd">alt</span>, <span class="kbd">testing</span>. Profiles are applied one at a time.</p>
-          <ul><li><b>Save current setup as profile</b> snapshots your current config into a new profile.</li>
-    <li><b>Make active</b> (★) sets which profile is applied automatically when you launch.</li>
-    <li><b>Apply now</b> (▶) writes a profile onto Sober immediately.</li></ul>
-          <p>Simultaneous multiple instances are intentionally not supported — that’s the behavior Roblox
-  treats as abuse. Profiles are the sequential alternative.</p>
+          <p>A profile is a named bundle of settings, FastFlags and enabled mods. Think <span class="kbd">main</span>,
+  <span class="kbd">alt</span> and <span class="kbd">testing</span>. Only one is applied at a time.</p>
+          <ul><li><b>Save current setup as profile</b> copies your current config into a new profile.</li>
+    <li><b>Make active</b> (★) picks the profile that gets applied every time you launch.</li>
+    <li><b>Apply now</b> (▶) puts a profile onto Sober right away.</li></ul>
+          <p>Running several copies of Roblox at once isn’t supported on purpose, since Roblox treats that as
+  abuse. Profiles let you switch between setups one at a time instead.</p>
         </div>
       </div>
     </section>
@@ -386,11 +386,11 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-activity</p>
         <h2>Activity & Discord</h2>
         <div class="prose">
-          <p>The Activity page lists your recent games, parsed from Sober’s logs, with names resolved live from Roblox’s
-  API and each session’s time and duration.</p>
+          <p>The Activity page lists the games you’ve played lately, read from Sober’s logs, with names looked up from
+  Roblox’s API and when and how long you played each one.</p>
           <h3 id="discord-rich-presence">Discord Rich Presence</h3>
-          <p>Toggle <b>Share your game on Discord</b> to show what you’re playing, with elapsed time. It requires Discord
-  to be running. Sober also ships its own Discord presence — enable one or the other to avoid duplicates.</p>
+          <p>Turn on <b>Share your game on Discord</b> to show what you’re playing and for how long. Discord has to be
+  running. Sober has its own Discord presence too, so pick one or the other or you’ll show up twice.</p>
         </div>
       </div>
     </section>
@@ -401,15 +401,15 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> man pigment-launcher</p>
         <h2>Default launcher</h2>
         <div class="prose">
-          <p>On the Home page, <b>Make Pigment the default launcher</b> registers Pigment as the system
-  <code class="inl">roblox://</code> handler. Then, when you press Play on the Roblox website, Pigment applies your
-  active profile and hands the link to Sober.</p>
-          <ul><li>It’s <b>opt-in</b> — Pigment never changes your handler on its own.</li>
-    <li>It’s <b>fully reversible</b> — turn the switch off to hand the handler back to Sober.</li>
-    <li>If anything fails, Pigment still launches Sober directly, so you’re never stranded.</li>
+          <p>On the Home page, <b>Make Pigment the default launcher</b> sets Pigment up as your system’s
+  <code class="inl">roblox://</code> handler. After that, when you press Play on the Roblox website, Pigment applies your
+  active profile and then passes the link on to Sober.</p>
+          <ul><li>It’s <b>opt-in</b>. Pigment never touches your handler unless you ask.</li>
+    <li>It’s <b>fully reversible</b>. Turn the switch off and the handler goes back to Sober.</li>
+    <li>If something goes wrong, Pigment still launches Sober directly, so you’re never stuck.</li>
     <li>It works with <code class="inl">xdg-open</code> too, which Sway, Hyprland, i3, COSMIC and browsers like Chrome use
     to open links.</li></ul>
-          <p>On KDE, Pigment refreshes the desktop/service caches so the change takes effect immediately.</p>
+          <p>On KDE, Pigment refreshes the desktop and service caches so the change kicks in right away.</p>
         </div>
       </div>
     </section>
@@ -435,26 +435,26 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <h2>Troubleshooting</h2>
         <div class="prose">
           <h3 id="sober-is-not-installed">“Sober is not installed”</h3>
-          <p>Install the Flatpak: <code class="inl">flatpak install flathub org.vinegarhq.Sober</code>, then relaunch Pigment.</p>
+          <p>Install the Flatpak with <code class="inl">flatpak install flathub org.vinegarhq.Sober</code>, then reopen Pigment.</p>
           <h3 id="roblox-won-t-launch-or-rejects-the-client">Roblox won’t launch, or rejects the client</h3>
-          <p>Usually a stale Sober build. The version number (currently <code class="inl">1.8.0</code>) stays the same across refreshes, so
-  <i>check the build date on Home, not the version</i> — if Pigment shows the update banner, run
+          <p>Usually it’s an old Sober build. The version number (<code class="inl">1.8.0</code> right now) doesn’t change between refreshes, so
+  <i>look at the build date on Home, not the version</i>. If Pigment shows the update banner, run
   <code class="inl">flatpak update org.vinegarhq.Sober</code> and try again.</p>
           <h3 id="settings-fastflags-say-there-s-no-config">Settings/FastFlags say there’s no config</h3>
-          <p>Launch Roblox through Sober once so it creates <code class="inl">config.json</code>, then reopen the page.</p>
+          <p>Start Roblox through Sober once so it makes its <code class="inl">config.json</code>, then open the page again.</p>
           <h3 id="the-default-launcher-switch-doesn-t-stick">The default-launcher switch doesn’t stick</h3>
-          <p>Pigment refreshes the desktop and (on KDE) the service cache automatically. If a link still opens the wrong
-  app, toggle the switch off and on again.</p>
-          <p>Pressing Play opened a browser tab instead? Pigment 0.2.2 and older wrote a handler entry that
-  <code class="inl">xdg-open</code> couldn’t read. Update to 0.2.3 and open Pigment once; it repairs the entry for you.
-  One limit remains: if <code class="inl">pigment-launch</code> is installed in a folder whose path contains a space,
-  <code class="inl">xdg-open</code> still can’t start it, so install it to a path without spaces.</p>
+          <p>Pigment refreshes the desktop (and on KDE, the service cache) for you. If a link still opens the wrong
+  app, flip the switch off and back on.</p>
+          <p>Play opened a browser tab instead? Pigment 0.2.2 and older wrote a handler entry that
+  <code class="inl">xdg-open</code> couldn’t read. Update to 0.2.3 and open Pigment once, and it fixes the entry for you.
+  One catch: if <code class="inl">pigment-launch</code> lives in a folder with a space somewhere in its path,
+  <code class="inl">xdg-open</code> still can’t start it, so install it somewhere without spaces.</p>
           <h3 id="discord-presence-won-t-connect">Discord presence won’t connect</h3>
-          <p>Pigment keeps retrying while the toggle is on, so it connects as soon as Discord starts, and reconnects if Discord restarts. Native, Flatpak (Discord, Canary, Vesktop) and Snap Discord are supported.</p>
+          <p>Pigment keeps trying while the toggle is on, so it connects as soon as Discord starts and reconnects if Discord restarts. Regular, Flatpak (Discord, Canary, Vesktop) and Snap installs all work.</p>
           <h3 id="a-mod-or-preset-does-nothing">A mod or preset does nothing</h3>
-          <p>Mod files only work if Roblox still ships a file at that path. Roblox 2.745 (shipped with Sober 1.8) removed most assets from the APK — including every sound — and now downloads them on demand, so older sound mods may have no effect. The Mods page counts how many of a mod’s files match this Roblox version and flags downloadable presets whose targets are gone.</p>
+          <p>A mod file only works if Roblox still has a file at that path. Roblox 2.745 (the version that came with Sober 1.8) pulled most assets out of the APK, every sound included, and now downloads them when it needs them, so older sound mods might not do anything. The Mods page shows how many of a mod’s files match this Roblox version and flags downloadable presets whose files are gone.</p>
           <h3 id="uninstalling">Uninstalling</h3>
-          <p>If you made Pigment the default launcher, run <code class="inl">pigment-launch --unregister</code> as your user first (a per-user <code class="inl">make uninstall</code> does this for you). It hands <code class="inl">roblox://</code> back to whatever owned it before and deletes Pigment’s launcher entry.</p>
+          <p>If you made Pigment the default launcher, run <code class="inl">pigment-launch --unregister</code> as your user first (a per-user <code class="inl">make uninstall</code> does this for you). It gives <code class="inl">roblox://</code> back to whatever had it before and removes Pigment’s launcher entry.</p>
         </div>
       </div>
     </section>
@@ -466,17 +466,17 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <h2>FAQ</h2>
         <div class="prose">
           <h3 id="will-this-get-me-banned">Will this get me banned?</h3>
-          <p>Pigment only uses Sober’s documented, sanctioned mechanisms — config keys, the asset overlay, and
-  whitelisted FastFlags. It doesn’t patch the client or defeat anti-cheat. Sober itself is unofficial, so play
-  at your own risk, but Pigment adds nothing that Sober doesn’t already permit.</p>
+          <p>Pigment only uses the stuff Sober officially supports: config keys, the asset overlay and
+  whitelisted FastFlags. It doesn’t patch the client or mess with anti-cheat. Sober itself is unofficial, so play
+  at your own risk, but Pigment doesn’t do anything Sober doesn’t already allow.</p>
           <h3 id="can-i-run-two-accounts-at-once">Can I run two accounts at once?</h3>
-          <p>No — simultaneous instances are deliberately unsupported. Use profiles to switch between accounts/setups.</p>
+          <p>Nope, running two at once isn’t supported on purpose. Use profiles to switch between accounts and setups.</p>
           <h3 id="do-my-windows-bloxstrap-mods-work">Do my Windows Bloxstrap mods work?</h3>
-          <p>FastFlag presets do (identical format). Asset mods often need adjusting, because Sober uses Android asset
-  paths — Pigment flags files that don’t match the real APK.</p>
+          <p>FastFlag presets do, since the format is identical. Asset mods often need some tweaking because Sober uses
+  Android asset paths, but Pigment points out any files that don’t match the real APK.</p>
           <h3 id="is-it-safe-to-let-pigment-edit-sober-s-config">Is it safe to let Pigment edit Sober’s config?</h3>
-          <p>Yes. Writes are atomic, validated before saving, back up the previous file, and preserve comments and
-  unknown keys.</p>
+          <p>Yep. Pigment checks everything before saving, writes the file in one go (so it can’t end up half-written),
+  backs up the old one, and keeps your comments and any keys it doesn’t know about.</p>
         </div>
       </div>
     </section>
@@ -487,10 +487,10 @@ make install PREFIX=$HOME/.local">copy</button></div>
         <p class="cmd"><span class="u">you</span><span class="at">@pigmentlab</span><span class="d">:~$</span> gh issue create</p>
         <h2>Feedback & bug reports</h2>
         <div class="prose">
-          <p>Found a bug or have an idea? <a href="https://github.com/SpeeNotPee/Pigment/issues/new/choose">Open an issue on GitHub</a> — there are templates
-  for <b>bug reports</b> and <b>feature requests</b>. Inside the app you can also use
-  <span class="kbd">Menu ‣ Report a Bug</span>, or <span class="kbd">Menu ‣ About Pigment ‣ Report an Issue</span>.</p>
-          <p>When reporting a bug, please include your Pigment version (<span class="kbd">Menu ‣ About Pigment</span>),
+          <p>Found a bug or got an idea? <a href="https://github.com/SpeeNotPee/Pigment/issues/new/choose">Open an issue on GitHub</a>. There are templates
+  for <b>bug reports</b> and <b>feature requests</b>. You can also get there from inside the app with
+  <span class="kbd">Menu ‣ Report a Bug</span> or <span class="kbd">Menu ‣ About Pigment ‣ Report an Issue</span>.</p>
+          <p>For bugs, it really helps to include your Pigment version (<span class="kbd">Menu ‣ About Pigment</span>),
   your Sober version, and your distro and desktop.</p>
         </div>
       </div>
