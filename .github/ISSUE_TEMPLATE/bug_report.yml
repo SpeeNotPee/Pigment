@@ -33,7 +33,7 @@ body:
     attributes:
       label: Pigment version
       description: See Menu ▸ About Pigment.
-      placeholder: "0.2.2"
+      placeholder: "0.2.3"
     validations:
       required: true
   - type: input

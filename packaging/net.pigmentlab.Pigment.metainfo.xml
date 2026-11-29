@@ -78,6 +78,17 @@
   </content_rating>
 
   <releases>
+    <release version="0.2.3" date="2026-11-29">
+      <description>
+        <p>Fixes for mods, roblox:// links and profiles.</p>
+        <ul>
+          <li>Mods never write or delete through symlinks placed in Sober's asset overlay, so files outside the overlay are safe</li>
+          <li>roblox:// links work with xdg-open (Chrome, Sway, Hyprland, i3, COSMIC) instead of opening the browser; older handler registrations are repaired on startup</li>
+          <li>The app and a roblox:// launch can no longer apply a profile at the same time and leave stray mod files behind</li>
+          <li>Enabling a mod with no active profile saves the current setup as a new profile instead of applying an old "Default" over it</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-11-20">
       <description>
         <p>Compatibility with Sober 1.8 (Roblox 2.745) and fixes from the issue #1 review.</p>

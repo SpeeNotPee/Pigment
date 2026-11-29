@@ -2,7 +2,7 @@
 #repo copy of the aur pkg. same name as the aur one, cuz plain `pigment` is someone elses app
 pkgname=pigment-launcher
 _srcname=Pigment
-pkgver=0.2.2
+pkgver=0.2.3
 pkgrel=1
 pkgdesc="Roblox launcher and manager for Linux (drives the Sober runtime)"
 #sober dropped arm in sept 2026, so x86_64 is the only arch that can actually run roblox
