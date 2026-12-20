@@ -78,6 +78,15 @@
   </content_rating>
 
   <releases>
+    <release version="0.2.4" date="2026-12-20">
+      <description>
+        <p>Checked against the Sober 1.8.0 refresh from 2026-12-16, plus a security update.</p>
+        <ul>
+          <li>Verified against the Sober 2026-12-16 build and Roblox 2.750.2046: config, state, logs, mod paths and the update check all still line up</li>
+          <li>Updated serde_json to 1.0.157, which fixes a stack overflow on crafted JSON that got around its nesting limit (RUSTSEC-2026-0650) and two smaller advisories</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-11-29">
       <description>
         <p>Fixes for mods, roblox:// links and profiles.</p>
