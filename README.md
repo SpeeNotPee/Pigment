@@ -37,7 +37,7 @@ safely rewriting its config, composing mods into its overlay, launching it, and
   Cargo to build.
 
 > **Keep Sober updated.** VinegarHQ republishes Sober as periodic *refreshes*
-> that keep the same version number (1.7.1 was rebuilt roughly weekly; 1.8.0 follows the same pattern), and
+> that keep the same version number (1.7.1 was rebuilt roughly weekly; 1.8.0 has gotten a new one every few weeks since October), and
 > Roblox rejects clients that fall behind. Pigment's Home page tells you when
 > your build is stale; `flatpak update org.vinegarhq.Sober` fixes it.
 

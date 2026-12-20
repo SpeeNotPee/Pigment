@@ -433,6 +433,28 @@ Installed Size: 18.0 MB\n\
     }
 
     #[test]
+    fn parses_sober_1_8_december_refresh() {
+        //`flatpak info` on the 2026-12-16 refresh
+        let info = "       Version: 1.8.0\n        Origin: flathub\n        Commit: 2525776066e5d34381c2cae2ef6108d98ffdaa700572e0974576ed09d372204b\n       Subject: Update Sober to 2026-12-16_e7f98eb (1.8.0 refresh) (85015a63b040)\n          Date: 2026-12-16 20:26:13 +0000\n";
+        let b = parse_build(info);
+        assert_eq!(b.build.as_deref(), Some("2026-12-16_e7f98eb"));
+        assert_eq!(b.label().as_deref(), Some("1.8.0 (build 2026-12-16)"));
+
+        //fresh install, roblox not downloaded yet. app_version is null here, not missing
+        let fresh = r#"{
+    "v1": { "app_version": null, "fullscreen": false },
+    "v2": { "has_seen_onboarding": false, "r1_enabled": true },
+    "v3": { "enable_texture_quality_override_for_graphics_oom_workaround": false },
+    "v4": { "migrate__ensure_discord_rpc_disabled_by_default": true, "tag__onboarding_home_impression": 0 },
+    "v5": { "graphics_oom_workaround_stage": 0 },
+    "v6": { "roblox_uid": 0 }
+}"#;
+        assert_eq!(parse_roblox_version(fresh), None);
+        let pulled = fresh.replace("null", "\"2.750.2046\"");
+        assert_eq!(parse_roblox_version(&pulled).as_deref(), Some("2.750.2046"));
+    }
+
+    #[test]
     fn display_renders_full_argv() {
         let spec = sober().launch_spec(Some("roblox://x"));
         assert_eq!(spec.display(), "flatpak run org.vinegarhq.Sober roblox://x");

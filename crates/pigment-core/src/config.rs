@@ -425,6 +425,46 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), LIVE_SAMPLE);
     }
 
+    /// byte for byte what sober 1.8.0 (build 2026-12-16_e7f98eb) writes on a fresh install
+    const SOBER_1_8_FRESH: &str = r#"// !!! STOP !!!
+// This file is not meant to be edited by hand unless you know what you're doing. You are encouraged to use the settings menu instead (Right click Sober in your apps menu, then hit "Settings")
+// You can prevent Sober from launching by improperly formatting this file's JSON, or possibly mess up the Roblox engine by toggling certain flags intended for Roblox engineers.
+// Incase you mess up, you can reset this file by deleting it. It will be recreated the next time you launch Sober.
+// -------------------------------------------
+// Documentation is available at https://vinegarhq.org/Sober/Configuration/index.html - We encourage you to read it before toggling anything.
+{
+    "allow_gamepad_permission": false,
+    "close_on_leave": false,
+    "discord_rpc_enabled": false,
+    "discord_rpc_show_join_button": false,
+    "enable_gamemode": true,
+    "enable_hidpi": false,
+    "enable_mobile_home_screen": false,
+    "fflags": {
+        "FFlagExample": true
+    },
+    "graphics_optimization_mode": "balanced",
+    "server_location_indicator_enabled": false,
+    "touch_mode": "off",
+    "use_console_experience": false,
+    "use_libsecret": false,
+    "use_opengl": false
+}
+"#;
+
+    #[test]
+    fn sober_1_8_fresh_config_round_trips_byte_for_byte() {
+        let cfg = Config::parse(SOBER_1_8_FRESH).unwrap();
+        //saving an untouched config has to hand sober back its own file, header n all
+        assert_eq!(cfg.to_pretty_string(), SOBER_1_8_FRESH);
+        //n the keys sober writes (minus fflags) r exactly the ones pigment manages
+        let mut keys: Vec<&str> = cfg.keys().filter(|k| *k != "fflags").collect();
+        keys.sort_unstable();
+        let mut managed = crate::MANAGED_SETTINGS.to_vec();
+        managed.sort_unstable();
+        assert_eq!(keys, managed);
+    }
+
     #[test]
     fn rejects_non_object_root() {
         assert!(matches!(
