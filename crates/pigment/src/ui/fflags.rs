@@ -56,7 +56,12 @@ pub fn build() -> gtk::Widget {
 
     let config = match Config::load(&config_path) {
         Ok(c) => c,
-        Err(_) => return error_page("Launch Roblox through Sober once so it creates its config, then come back to this page."),
+        Err(e) if e.is_missing() => return error_page("Launch Roblox through Sober once so it creates its config, then come back to this page."),
+        Err(e) => {
+            let message = format!("{}: {e}", config_path.display());
+            let escaped = gtk::glib::markup_escape_text(&message);
+            return error_page(&escaped);
+        }
     };
 
     //active profile = source of truth, so show ITS flags. config.json only if none active

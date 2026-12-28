@@ -44,6 +44,13 @@ pub enum ConfigError {
     NoBackup(PathBuf),
 }
 
+impl ConfigError {
+    /// Whether the configuration file does not exist.
+    pub fn is_missing(&self) -> bool {
+        matches!(self, Self::Read { source, .. } if source.kind() == std::io::ErrorKind::NotFound)
+    }
+}
+
 // All in memmory
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -269,6 +276,18 @@ fn strip_preamble(text: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_not_found_is_a_missing_config() {
+        let error = |kind| ConfigError::Read {
+            path: "config.json".into(),
+            source: std::io::Error::from(kind),
+        };
+        assert!(error(std::io::ErrorKind::NotFound).is_missing());
+        assert!(!error(std::io::ErrorKind::PermissionDenied).is_missing());
+        assert!(!ConfigError::Parse("invalid JSON".into()).is_missing());
+        assert!(!ConfigError::NotAnObject.is_missing());
+    }
 
     const LIVE_SAMPLE: &str = r#"// !!! STOP !!!
 // This file is not meant to be edited by hand unless you know what you're doing.

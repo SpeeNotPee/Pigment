@@ -88,7 +88,12 @@ pub fn build() -> gtk::Widget {
 
     let config = match Config::load(&config_path) {
         Ok(c) => c,
-        Err(_) => return needs_sober_page(&sober),
+        Err(e) if e.is_missing() => return needs_sober_page(&sober),
+        Err(e) => {
+            let message = format!("{}: {e}", config_path.display());
+            let escaped = gtk::glib::markup_escape_text(&message);
+            return error_page(&escaped);
+        }
     };
 
     let page = adw::PreferencesPage::new();
