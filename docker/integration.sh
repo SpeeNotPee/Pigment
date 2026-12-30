@@ -55,6 +55,21 @@ echo "x-scheme-handler/roblox=other-launcher.desktop" >"$HOME/mime.db"
 echo "x-scheme-handler/roblox-player=other-launcher.desktop" >>"$HOME/mime.db"
 touch "$XDG_DATA_HOME/applications/other-launcher.desktop"
 
+echo "launcher options do not start Sober"
+for flag in --help -h; do
+    "$BIN_DIR/pigment-launch" "$flag" >"$WORK/help"
+    grep -q 'Usage: pigment-launch' "$WORK/help" || fail "no usage for $flag"
+done
+for flag in --version -V; do
+    "$BIN_DIR/pigment-launch" "$flag" >"$WORK/version"
+    grep -Eq '^pigment-launch [0-9]+' "$WORK/version" || fail "no version for $flag"
+done
+status=0
+"$BIN_DIR/pigment-launch" --nope 2>"$WORK/invalid" || status=$?
+[ "$status" -eq 2 ] && grep -q -- '--nope' "$WORK/invalid" || fail "invalid option diagnostic"
+[ ! -s "$HOME/flatpak.calls" ] || fail "launcher options called flatpak"
+ok "help, version and invalid options stay local"
+
 echo "pigment-launch applies the active profile then hands off to sober"
 "$BIN_DIR/pigment-launch" "roblox://experiences/start?placeId=1" 2>"$WORK/launch.err" || fail "launch exited nonzero"
 grep -q '"FFlagFromProfile": true' "$SOBER/config/sober/config.json" && ok "profile flag written" || fail "flag missing"
@@ -62,6 +77,11 @@ grep -q '"use_opengl": true' "$SOBER/config/sober/config.json" && ok "profile se
 grep -q '"some_future_key": 7' "$SOBER/config/sober/config.json" && ok "unknown sober key kept" || fail "unknown key dropped"
 grep -q '^// !!! STOP' "$SOBER/config/sober/config.json" && ok "comment header kept" || fail "header lost"
 [ -f "$SOBER/config/sober/config.json.pigment.orig" ] && ok "one-time original backup made" || fail "no .orig"
+# The launcher returns after spawning flatpak. Give the fake time to log the URI.
+for _ in {1..100}; do
+    grep -q 'run org.vinegarhq.Sober roblox://experiences/start?placeId=1' "$HOME/flatpak.calls" 2>/dev/null && break
+    sleep 0.02
+done
 grep -q 'run org.vinegarhq.Sober roblox://experiences/start?placeId=1' "$HOME/flatpak.calls" && ok "uri forwarded to sober" || fail "uri not forwarded"
 grep -q 'missing mods' "$WORK/launch.err" && ok "bad/missing mod names reported, not followed" || fail "no missing-mod warning"
 [ ! -e "$SOBER/data/sober/asset_overlay/escape" ] && ok "traversal mod name copied nothing" || fail "traversal copied"

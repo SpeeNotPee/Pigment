@@ -6,10 +6,25 @@ fn main() -> ExitCode {
     //args_os bc args() straight up panics on a non utf8 arg, n a handler that panics = dead link
     let arg = std::env::args_os().nth(1);
 
-    if arg.as_deref() == Some(std::ffi::OsStr::new("--unregister")) {
-        return unregister();
-    }
     let uri = arg.map(|a| a.to_string_lossy().into_owned());
+    match uri.as_deref() {
+        Some("--unregister") => return unregister(),
+        Some("--help" | "-h") => {
+            println!("Launch Sober with the active Pigment profile.");
+            println!("Usage: pigment-launch [roblox://... | roblox-player:...]");
+            println!("       pigment-launch --unregister | --help | --version");
+            return ExitCode::SUCCESS;
+        }
+        Some("--version" | "-V") => {
+            println!("pigment-launch {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        Some(flag) if flag.starts_with('-') => {
+            eprintln!("pigment-launch: unknown option {flag}; try --help");
+            return ExitCode::from(2);
+        }
+        _ => {}
+    }
 
     let Some(sober) = Sober::discover() else {
         eprintln!("pigment-launch: cannot resolve $HOME; nothing to launch");
