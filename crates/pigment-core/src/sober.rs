@@ -455,6 +455,20 @@ Installed Size: 18.0 MB\n\
     }
 
     #[test]
+    fn parses_sober_1_9() {
+        //`flatpak info` on sober 1.9.0, 2026-12-31. its fresh state file is the same as 1.8.0s
+        let info = "       Version: 1.9.0\n        Origin: flathub\n        Commit: 35a8fca4190d117b7adacf81cdaf420aec83c7172d072993dce5e10463d7a99c\n       Subject: Update Sober to 2026-12-30_8be941d (1.9.0 refresh) (da3044c4d384)\n          Date: 2026-12-30 13:32:18 +0000\n";
+        let b = parse_build(info);
+        assert_eq!(b.build.as_deref(), Some("2026-12-30_8be941d"));
+        assert_eq!(b.label().as_deref(), Some("1.9.0 (build 2026-12-30)"));
+        //the first build of a version dont say "refresh"
+        assert_eq!(
+            parse_build_tag("Update Sober to 2026-12-29_536076f (1.9.0) (b157d18f34d9)").as_deref(),
+            Some("2026-12-29_536076f")
+        );
+    }
+
+    #[test]
     fn display_renders_full_argv() {
         let spec = sober().launch_spec(Some("roblox://x"));
         assert_eq!(spec.display(), "flatpak run org.vinegarhq.Sober roblox://x");

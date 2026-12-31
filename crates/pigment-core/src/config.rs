@@ -444,7 +444,8 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), LIVE_SAMPLE);
     }
 
-    /// byte for byte what sober 1.8.0 (build 2026-12-16_e7f98eb) writes on a fresh install
+    /// byte for byte what sober 1.8.0 (build 2026-12-16_e7f98eb) writes on a fresh install.
+    /// 1.9.0 (build 2026-12-30_8be941d) writes the exact same file
     const SOBER_1_8_FRESH: &str = r#"// !!! STOP !!!
 // This file is not meant to be edited by hand unless you know what you're doing. You are encouraged to use the settings menu instead (Right click Sober in your apps menu, then hit "Settings")
 // You can prevent Sober from launching by improperly formatting this file's JSON, or possibly mess up the Roblox engine by toggling certain flags intended for Roblox engineers.

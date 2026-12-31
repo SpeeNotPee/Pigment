@@ -15,12 +15,12 @@ pass=0
 ok()   { echo "  ok   $*"; pass=$((pass + 1)); }
 fail() { echo "  FAIL $*" >&2; exit 1; }
 
-#fake flatpak: logs argv, pretends sober 1.8 is installed
+#fake flatpak: logs argv, pretends sober 1.9 is installed
 cat >"$FAKEBIN/flatpak" <<'FP'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/flatpak.calls"
 case "$1" in
-  info) printf '       Version: 1.8.0\n        Origin: flathub\n        Commit: abc\n       Subject: Update Sober to 2026-11-05_c107424 (1.8.0 refresh) (01a28a7acd44)\n' ;;
+  info) printf '       Version: 1.9.0\n        Origin: flathub\n        Commit: abc\n       Subject: Update Sober to 2026-12-30_8be941d (1.9.0 refresh) (da3044c4d384)\n' ;;
   run) exit 0 ;;
 esac
 FP

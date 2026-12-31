@@ -41,7 +41,7 @@ body:
     attributes:
       label: Sober version
       description: "Output of `flatpak info org.vinegarhq.Sober`."
-      placeholder: "1.8.0"
+      placeholder: "1.9.0"
   - type: input
     id: environment
     attributes:
