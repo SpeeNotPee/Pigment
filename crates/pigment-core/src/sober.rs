@@ -123,6 +123,12 @@ impl Sober {
         self.flatpak_output(&["info", SOBER_APP_ID]).is_some()
     }
 
+    /// Whether Sober is open right now. If flatpak can't tell, it counts as open.
+    pub fn is_running(&self) -> bool {
+        self.flatpak_output(&["ps", "--columns=application"])
+            .is_none_or(|ps| lists_sober(&ps))
+    }
+
     fn flatpak_output(&self, extra: &[&str]) -> Option<String> {
         //labels like `Version:` get translated, so force english or the parser finds nothing.
         //ONLY here tho - on `flatpak run` it would flip roblox's language too
@@ -177,6 +183,11 @@ impl Sober {
     pub fn config_file(&self) -> PathBuf {
         self.paths.config_file()
     }
+}
+
+/// `flatpak ps --columns=application` is one app id per line
+fn lists_sober(ps: &str) -> bool {
+    ps.lines().any(|app| app.trim() == SOBER_APP_ID)
 }
 
 fn parse_field(info: &str, field: &str) -> Option<String> {
@@ -452,6 +463,13 @@ Installed Size: 18.0 MB\n\
         assert_eq!(parse_roblox_version(fresh), None);
         let pulled = fresh.replace("null", "\"2.750.2046\"");
         assert_eq!(parse_roblox_version(&pulled).as_deref(), Some("2.750.2046"));
+    }
+
+    #[test]
+    fn finds_sober_in_flatpak_ps() {
+        assert!(lists_sober("com.discordapp.Discord\norg.vinegarhq.Sober\n"));
+        assert!(!lists_sober("org.vinegarhq.Vinegar\n"));
+        assert!(!lists_sober(""));
     }
 
     #[test]

@@ -1,9 +1,9 @@
 // I dont think discord works works tbh
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -15,6 +15,9 @@ const DISCORD_CLIENT_ID: &str = "1526262789927075950";
 
 /// Newest N sessions to show.
 const MAX_SESSIONS: usize = 20;
+
+/// Game names Roblox already told us, so opening the page again doesn't ask for them again.
+static NAMES: Mutex<BTreeMap<u64, String>> = Mutex::new(BTreeMap::new());
 
 /// activity page
 pub fn build() -> gtk::Widget {
@@ -32,14 +35,20 @@ pub fn build() -> gtk::Widget {
         .margin_end(18)
         .build();
 
-    page.append(&discord_group(&log_path));
-    page.append(&recent_games_group(&sober, &log_path));
+    page.append(&discord_group(&sober));
+    //the page only gets built once, so the list is read again whenever its opened. otherwise a
+    //game thats over still says in progress
+    let games = adw::Bin::new();
+    games.connect_map(move |games| {
+        games.set_child(Some(&recent_games_group(&sober, &log_path)));
+    });
+    page.append(&games);
 
     super::scrolled(&page).upcast()
 }
 
 /// thank you daddy claude
-fn discord_group(log_path: &std::path::Path) -> adw::PreferencesGroup {
+fn discord_group(sober: &Sober) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("Discord Rich Presence")
         .description("Show the game you're playing on Discord. Requires Discord running. If Sober's own Discord presence is on, disable it to avoid duplicates.")
@@ -66,7 +75,7 @@ fn discord_group(log_path: &std::path::Path) -> adw::PreferencesGroup {
     //on again) tells the old one to stop
     let running: Rc<std::cell::RefCell<Option<Arc<AtomicBool>>>> =
         Rc::new(std::cell::RefCell::new(None));
-    let log_path = log_path.to_path_buf();
+    let sober = sober.clone();
     row.connect_active_notify(move |row| {
         if let Some(flag) = running.borrow_mut().take() {
             flag.store(false, Ordering::Relaxed);
@@ -80,8 +89,8 @@ fn discord_group(log_path: &std::path::Path) -> adw::PreferencesGroup {
         if row.is_active() {
             let flag = Arc::new(AtomicBool::new(true));
             *running.borrow_mut() = Some(flag.clone());
-            let (log_path, status_tx) = (log_path.clone(), status_tx.clone());
-            std::thread::spawn(move || presence_loop(log_path, flag, status_tx));
+            let (sober, status_tx) = (sober.clone(), status_tx.clone());
+            std::thread::spawn(move || presence_loop(sober, flag, status_tx));
         } else {
             let _ = status_tx.send_blocking("Off".to_string());
         }
@@ -107,12 +116,7 @@ fn nap(running: &AtomicBool, secs: u64) -> bool {
 
 /// presence loop. keeps trying while the switch is on: discord not running yet, discord
 /// restarted, whatever. any send error drops the client n we reconnect w/ backoff
-fn presence_loop(
-    log_path: std::path::PathBuf,
-    running: Arc<AtomicBool>,
-    status: async_channel::Sender<String>,
-) {
-    let mut names: HashMap<u64, String> = HashMap::new();
+fn presence_loop(sober: Sober, running: Arc<AtomicBool>, status: async_channel::Sender<String>) {
     let mut client: Option<discord::Client> = None;
     let mut current: Option<u64> = None; // game id
     let mut backoff = 5u64;
@@ -140,17 +144,21 @@ fn presence_loop(
         };
 
         //lossy read, 1 bad byte in the log used to read as "not in a game"
-        let text = std::fs::read(&log_path)
+        let text = std::fs::read(sober.paths().latest_log())
             .map(|b| String::from_utf8_lossy(&b).into_owned())
             .unwrap_or_default();
-        let sent = match activity::current_status(&text) {
+        let now = match activity::current_status(&text) {
+            //crashed mid game, so the log never says u left
+            Status::InGame { .. } if !sober.is_running() => Status::Idle,
+            now => now,
+        };
+        let sent = match now {
             Status::InGame {
                 place_id,
                 universe_id,
                 since,
             } if current != Some(place_id) => {
-                let name = resolve_name(&mut names, universe_id)
-                    .unwrap_or_else(|| format!("Place {place_id}"));
+                let name = resolve_name(universe_id).unwrap_or_else(|| format!("Place {place_id}"));
                 let start = since.map(|t| t.unix_timestamp());
                 c.set_activity(&discord::Activity::playing(&name, start))
                     .map(|()| {
@@ -179,14 +187,14 @@ fn presence_loop(
 }
 
 /// Resolve a universe id to a game name (Roblox discord dev forums)
-fn resolve_name(cache: &mut HashMap<u64, String>, universe_id: Option<u64>) -> Option<String> {
+fn resolve_name(universe_id: Option<u64>) -> Option<String> {
     let uid = universe_id?;
-    if let Some(name) = cache.get(&uid) {
-        return (!name.is_empty()).then(|| name.clone());
+    if let Some(name) = NAMES.lock().unwrap().get(&uid) {
+        return Some(name.clone());
     }
-    let name = roblox_api::game_name(uid).unwrap_or_default();
-    cache.insert(uid, name.clone());
-    (!name.is_empty()).then_some(name)
+    let name = roblox_api::game_name(uid)?;
+    NAMES.lock().unwrap().insert(uid, name.clone());
+    Some(name)
 }
 
 /// apply the active profile then hand the deep link to sober. same helper as every other
@@ -239,9 +247,10 @@ fn recent_games_group(sober: &Sober, log_path: &std::path::Path) -> adw::Prefere
 
     let (tx, rx) = async_channel::bounded::<Vec<pigment_core::Session>>(1);
     let dir = log_path.parent().map(std::path::Path::to_path_buf);
+    let worker = sober.clone();
     std::thread::spawn(move || {
         let sessions = dir
-            .map(|d| activity::recent_sessions(&d, MAX_SESSIONS))
+            .map(|d| activity::recent_sessions(&d, MAX_SESSIONS, worker.is_running()))
             .unwrap_or_default();
         let _ = tx.send_blocking(sessions);
     });
@@ -314,9 +323,8 @@ fn fill_sessions(
     if !jobs.is_empty() {
         let (tx, rx) = async_channel::unbounded::<(usize, String)>();
         std::thread::spawn(move || {
-            let mut cache: HashMap<u64, String> = HashMap::new();
             for (i, uid) in jobs {
-                if let Some(name) = resolve_name(&mut cache, Some(uid)) {
+                if let Some(name) = resolve_name(Some(uid)) {
                     let _ = tx.send_blocking((i, name));
                 }
             }

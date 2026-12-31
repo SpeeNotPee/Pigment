@@ -61,8 +61,9 @@ pub fn sessions_from_file(path: impl AsRef<Path>, live: bool) -> io::Result<Vec<
     Ok(out)
 }
 
-/// every session across every log in the dir, newest first, capped at `max`
-pub fn recent_sessions(log_dir: &Path, max: usize) -> Vec<Session> {
+/// every session across every log in the dir, newest first, capped at `max`. `running` = sober
+/// is open rn. if it crashed, latest.log still points at a log that stops mid game
+pub fn recent_sessions(log_dir: &Path, max: usize, running: bool) -> Vec<Session> {
     let live = fs::canonicalize(log_dir.join("latest.log")).ok();
     let mut all = Vec::new();
     if let Ok(entries) = fs::read_dir(log_dir) {
@@ -72,7 +73,7 @@ pub fn recent_sessions(log_dir: &Path, max: usize) -> Vec<Session> {
             if path.extension().and_then(|e| e.to_str()) == Some("log")
                 && path.file_name().and_then(|n| n.to_str()) != Some("latest.log")
             {
-                let is_live = live.is_some() && fs::canonicalize(&path).ok() == live;
+                let is_live = running && live.is_some() && fs::canonicalize(&path).ok() == live;
                 all.extend(sessions_from_file(&path, is_live).unwrap_or_default());
             }
         }
@@ -172,10 +173,11 @@ fn parse_join_detail(line: &str) -> Option<u64> {
     parse_kv_number(line, "universeid:")
 }
 
-/// Whether a line marks leaving a game, back to the app or by quitting. onGameLeaveBegin comes
-/// right before it but has no timestamp
+/// Whether a line marks leaving a game, back to the app or by quitting, or losing the server
+/// (kicked, no internet). onGameLeaveBegin comes right before leaving but has no timestamp
 fn is_leave(line: &str) -> bool {
     line.contains("leaveUGCGameInternal")
+        || line.contains("[FLog::Network] Lost connection with reason")
 }
 
 /// Extract the number following key in a line.
@@ -287,6 +289,14 @@ mod tests {
         assert_eq!(s[0].left_at, parse_timestamp(QUIT));
     }
 
+    #[test]
+    fn getting_kicked_ends_the_session_not_closing_the_popup() {
+        let kick = "info: Roblox: 2026-07-06T18:15:00.000Z,466.000000,1773f6c0,7,Warning [FLog::Network] Lost connection with reason : You have been kicked from the game";
+        let s = sessions(&[JOIN, DETAIL, kick, LATER, JNI_LEAVE, QUIT].join("\n"));
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].left_at, parse_timestamp(kick));
+    }
+
     //lobby -> match on sober 1.9.0. the lobbys 2nd disconnect comes after the match is joined
     const LOBBY: &str = "info: Roblox: 2026-12-31T02:27:05.153Z,12.153583,d31fe6c0,6 [FLog::Output] ! Joining game '0b351e89-9bce-46f3-8501-c10927470925' place 16116270224 at 10.18.0.13";
     const LOBBY_LEAVE: &str = "info: Roblox: 2026-12-31T02:27:39.248Z,46.248390,d42026c0,6,Info [DFLog::NetworkClient] Client:Disconnect";
@@ -335,12 +345,17 @@ mod tests {
         std::os::unix::fs::symlink(&live, dir.path().join("latest.log")).unwrap();
 
         assert!(!sessions_from_file(&old, false).unwrap()[0].is_active());
-        let all = recent_sessions(dir.path(), 10);
+        let all = recent_sessions(dir.path(), 10, true);
         assert_eq!(all.len(), 2);
         assert_eq!(
             all.iter().filter(|s| s.is_active()).count(),
             1,
             "only the live log may stay open"
+        );
+        let crashed = recent_sessions(dir.path(), 10, false);
+        assert!(
+            crashed.iter().all(|s| !s.is_active()),
+            "sober is gone, so nothing is in progress"
         );
     }
 

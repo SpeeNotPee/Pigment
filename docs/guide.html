@@ -433,7 +433,7 @@ make -C Pigment-main install PREFIX=$HOME/.local</code><button class="copy js-on
 
 <section id="activity-discord">
   <h2>Activity and Discord</h2>
-  <p>Activity lists the games you played lately, when, and for how long. It reads that from Sober's logs and asks Roblox for the names.
+  <p>Activity lists the games you played lately, when, and for how long. It reads that from Sober's logs every time you open the page, and asks Roblox for the names.
     <b>Join</b> puts you in a new server. <b>Same server</b> tries to get you back into the one you were in, if it's still up.</p>
   <h3 id="discord-rich-presence">Showing your game on Discord</h3>
   <p>Turn on <b>Share your game on Discord</b>, and your profile shows what you're playing and for how long. Discord and Pigment both have to stay open
@@ -462,8 +462,9 @@ make -C Pigment-main install PREFIX=$HOME/.local</code><button class="copy js-on
   <p>Your Sober is probably old. Look at the build date on Home, because the version number (<code>1.9.0</code> right now) stays the same between
     builds. If Pigment says there's an update, run <code>flatpak update org.vinegarhq.Sober</code> and try again.</p>
   <h3 id="settings-fastflags-say-there-s-no-config">Settings or FastFlags say there's no config</h3>
-  <p>Start Roblox through Sober once so it makes <code>config.json</code>, then open the page again. Still there? Then the file probably has a typo in it.
-    Fix it, or move the file somewhere else and start Sober once, which makes a fresh one.</p>
+  <p>Start Roblox through Sober once so it makes <code>config.json</code>, then open the page again.</p>
+  <p>Does it show an error with a line number instead? Then <code>config.json</code> has a typo around that line. Fix it, or move the file somewhere
+    else and start Sober once, which makes a fresh one. Pigment 0.2.5 and older don't tell you about the typo, they say there's no config.</p>
   <h3 id="the-default-launcher-switch-doesn-t-stick">Links still open the wrong app</h3>
   <p>Turn the default launcher switch off and on again.</p>
   <p>If Play opens a browser tab, you probably had Pigment 0.2.2 or older, which saved something <code>xdg-open</code> couldn't read. Update, open
