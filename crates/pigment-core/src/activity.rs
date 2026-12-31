@@ -99,6 +99,11 @@ fn close_open(sessions: &mut [Session], at: Option<OffsetDateTime>) {
 fn parse(log: &str) -> (Vec<Session>, Option<OffsetDateTime>) {
     let mut out: Vec<Session> = Vec::new();
     let mut last_ts: Option<OffsetDateTime> = None;
+    //roblox logs Client:Disconnect when u leave a server n again when it cleans that one up.
+    //on a teleport the 2nd one shows up after the new join, so only the first one counts
+    //shortcut: teleporting twice inside one cleanup (a few secs) still cuts the last game short,
+    //fix it once a real log does that
+    let mut cleaning_up = false;
     for line in log.lines() {
         let ts = parse_timestamp(line);
         if ts.is_some() {
@@ -122,8 +127,14 @@ fn parse(log: &str) -> (Vec<Session>, Option<OffsetDateTime>) {
                 }
             }
         } else if is_leave(line) {
-            //onGameLeaveBegin lines got no `Roblox: <ts>`, so borrow the last one i saw
-            close_open(&mut out, ts.or(last_ts));
+            close_open(&mut out, last_ts);
+        } else if line.contains("[DFLog::NetworkClient] Client:Disconnect") {
+            if !cleaning_up {
+                close_open(&mut out, last_ts);
+            }
+            cleaning_up = true;
+        } else if line.contains("Destroying MegaReplicator") {
+            cleaning_up = false;
         }
     }
     (out, last_ts)
@@ -161,9 +172,10 @@ fn parse_join_detail(line: &str) -> Option<u64> {
     parse_kv_number(line, "universeid:")
 }
 
-/// Whether a line marks leaving/disconnecting from a game.
+/// Whether a line marks leaving a game, back to the app or by quitting. onGameLeaveBegin comes
+/// right before it but has no timestamp
 fn is_leave(line: &str) -> bool {
-    line.contains("onGameLeaveBegin(") || line.contains("[DFLog::NetworkClient] Client:Disconnect")
+    line.contains("leaveUGCGameInternal")
 }
 
 /// Extract the number following key in a line.
@@ -190,6 +202,7 @@ mod tests {
 
     const JOIN: &str = "info: Roblox: 2026-07-06T18:08:20.542Z,66.542740,1773f6c0,6 [FLog::Output] ! Joining game '135d0895-503a-4884-885e-c963758024e3' place 17625359962 at 10.186.9.73";
     const DETAIL: &str = "info: Roblox: 2026-07-06T18:08:20.542Z,66.542816,1773f6c0,6 [FLog::GameJoinLoadTime] Report game_join_loadtime: sid:afca873c, clienttime:1783361301.27, join_time:0.25, referral_page:, placeid:17625359962, userid:1337903335, universeid:6035872082, ";
+    const QUIT: &str = "info: Roblox: 2026-07-06T18:21:30.000Z,857.000000,206cf6c0,6 [FLog::SingleSurfaceApp] leaveUGCGameInternal";
     const LEAVE: &str = "info: Roblox: 2026-07-06T18:10:54.544Z,220.544342,206cf6c0,6,Info [DFLog::NetworkClient] Client:Disconnect";
 
     #[test]
@@ -208,8 +221,7 @@ mod tests {
 
     #[test]
     fn recognizes_leave_lines() {
-        assert!(is_leave(LEAVE));
-        assert!(is_leave("debug: rbx.jni: onGameLeaveBegin() SessionReporterState_GameExitRequested placeId:17625359962"));
+        assert!(is_leave(QUIT));
         assert!(!is_leave(JOIN));
     }
 
@@ -268,11 +280,49 @@ mod tests {
     }
 
     #[test]
-    fn timestampless_jni_leave_closes_the_session() {
-        let s = sessions(&[JOIN, DETAIL, LATER, JNI_LEAVE].join("\n"));
+    fn leaving_is_timed_by_the_line_with_a_timestamp() {
+        //the jni line has none n the last one b4 it can be over a minute old
+        let s = sessions(&[JOIN, DETAIL, LATER, JNI_LEAVE, QUIT].join("\n"));
         assert_eq!(s.len(), 1);
-        assert!(!s[0].is_active(), "onGameLeaveBegin never fired");
-        assert_eq!(s[0].left_at, parse_timestamp(LATER));
+        assert_eq!(s[0].left_at, parse_timestamp(QUIT));
+    }
+
+    //lobby -> match on sober 1.9.0. the lobbys 2nd disconnect comes after the match is joined
+    const LOBBY: &str = "info: Roblox: 2026-12-31T02:27:05.153Z,12.153583,d31fe6c0,6 [FLog::Output] ! Joining game '0b351e89-9bce-46f3-8501-c10927470925' place 16116270224 at 10.18.0.13";
+    const LOBBY_LEAVE: &str = "info: Roblox: 2026-12-31T02:27:39.248Z,46.248390,d42026c0,6,Info [DFLog::NetworkClient] Client:Disconnect";
+    const MATCH: &str = "info: Roblox: 2026-12-31T02:27:39.433Z,46.433849,d42026c0,6 [FLog::Output] ! Joining game '316710d9-8c15-4dfb-bdb4-210ffc289a4d' place 16552821455 at 10.18.8.225";
+    const LOBBY_CLEANUP: &str = "info: Roblox: 2026-12-31T02:27:39.862Z,46.862167,d46036c0,6,Info [DFLog::NetworkClient] Client:Disconnect\ninfo: Roblox: 2026-12-31T02:27:39.935Z,46.935921,d46036c0,7 [DFLog::MegaReplicatorLogDisconnectCleanUpLog] Destroying MegaReplicator.";
+    const MATCH_LEAVE: &str = "info: Roblox: 2026-12-31T02:45:23.852Z,1110.852173,d31fe6c0,6,Info [DFLog::NetworkClient] Client:Disconnect";
+
+    #[test]
+    fn teleport_cleanup_doesnt_end_the_new_session() {
+        let log = [LOBBY, LOBBY_LEAVE, MATCH, LOBBY_CLEANUP].join("\n");
+        let s = sessions(&log);
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0].left_at, parse_timestamp(LOBBY_LEAVE));
+        assert!(s[1].is_active(), "the lobbys cleanup closed the match");
+        assert!(matches!(
+            current_status(&log),
+            Status::InGame {
+                place_id: 16552821455,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn disconnect_after_the_cleanup_ends_the_new_session() {
+        //no leave line on purpose, getting kicked for idling only logs the disconnect
+        let log = [LOBBY, LOBBY_LEAVE, MATCH, LOBBY_CLEANUP, MATCH_LEAVE].join("\n");
+        let s = sessions(&log);
+        assert_eq!(s[1].left_at, parse_timestamp(MATCH_LEAVE));
+    }
+
+    #[test]
+    fn quitting_before_the_cleanup_still_ends_the_new_session() {
+        let quit = "info: Roblox: 2026-12-31T02:27:39.700Z,46.700000,45fc76c0,6 [FLog::SingleSurfaceApp] leaveUGCGameInternal";
+        let s = sessions(&[LOBBY, LOBBY_LEAVE, MATCH, quit, LOBBY_CLEANUP].join("\n"));
+        assert_eq!(s[1].left_at, parse_timestamp(quit));
     }
 
     #[test]
