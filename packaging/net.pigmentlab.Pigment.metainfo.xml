@@ -78,6 +78,20 @@
   </content_rating>
 
   <releases>
+    <release version="0.2.6" date="2026-12-31">
+      <description>
+        <p>Checked against Sober 1.9.0, plus fixes for the Activity page and the Discord status.</p>
+        <ul>
+          <li>Teleporting, like from a lobby into a match, no longer ends the new game; it showed up as 0s, and the Discord status went away while you were still playing</li>
+          <li>Getting kicked or losing the connection ends the game right away, not once you close the popup</li>
+          <li>If Sober crashes in the middle of a game, it no longer stays in progress until you start Sober again</li>
+          <li>Games no longer come out up to a minute and a half too short</li>
+          <li>The Activity page reads the list again every time you open it</li>
+          <li>Settings and FastFlags show where the typo in config.json is, instead of saying that there is no config</li>
+          <li>pigment-launch has --help and --version, and refuses options it doesn't know instead of starting Roblox</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.5" date="2026-12-27">
       <description>
         <p>A warning about mods, plus fixes for profiles and roblox:// links.</p>
